@@ -1,55 +1,107 @@
-# รายชื่อหุ้นที่ใช้จัดอันดับมูลค่าซื้อขาย (ชื่อย่อ 1 ตัวต่อบรรทัด ไม่ต้องใส่ .BK)
-# นี่คือรายชื่อหุ้นขนาดใหญ่โดยประมาณ ไม่ใช่รายชื่อ SET50 ทางการ
-# SET50 ทางการปรับทุก 6 เดือน (รอบล่าสุดมีผล 21 ธ.ค. 2026) ตรวจที่ set.or.th แล้วแก้ไฟล์นี้
-# หุ้นที่ Yahoo ไม่มีข้อมูล สคริปต์จะข้ามให้เอง
+# รายชื่อหุ้นที่ใช้จัดอันดับมูลค่าซื้อขาย: SET100 (ชื่อย่อ 1 ตัวต่อบรรทัด ไม่ต้องใส่ .BK)
+# ที่มา: รายชื่อ SET100 ช่วง 1 ม.ค.–30 มิ.ย. 2026 จากเอกสารของ SET (SET50_100_H1_2026.pdf)
+#        ปรับตามผลทบทวนรอบ 2H26 (มีผล 1 ก.ค.–31 ธ.ค. 2026) ตามที่สำนักข่าวรายงาน:
+#        เพิ่ม MRDIYT, THAI, THCOM, WHAUP และตัด JAS, JMART, SISB, SJWD ออก
+#        (ยังไม่ได้เทียบกับไฟล์รายชื่อทางการรอบ 2H26 ของ SET โดยตรง)
+# SET50/SET100 ทบทวนทุก 6 เดือน รอบถัดไปมีผล 1 ม.ค. 2027 ควรอัปเดตไฟล์นี้เมื่อ SET ประกาศ
+# หุ้นที่ Yahoo ไม่มีข้อมูล (เช่น ที่เพิ่งกลับเข้าตลาด) สคริปต์จะข้ามให้เอง ดูผลใน log
+AAV
 ADVANC
+AEONTS
 AMATA
 AOT
+AP
+AURA
 AWC
+BA
+BAM
 BANPU
 BBL
+BCH
 BCP
+BCPG
 BDMS
 BEM
 BGRIM
 BH
 BJC
+BLA
+BTG
 BTS
 CBG
+CCET
 CENTEL
+CHG
+CK
 COM7
 CPALL
-CPAXT
 CPF
 CPN
 CRC
 DELTA
+DOHOME
+EA
 EGCO
+ERW
+GFPT
+GLOBAL
 GPSC
 GULF
+GUNKUL
 HANA
 HMPRO
+ICHI
+IRPC
 IVL
+JMT
+JTS
 KBANK
 KCE
 KKP
 KTB
 KTC
+LH
+M
+MEGA
 MINT
+MOSHI
+MRDIYT
 MTC
 OR
 OSP
+PLANB
+PR9
+PRM
+PTG
 PTT
 PTTEP
 PTTGC
+QH
 RATCH
+RCL
+SAWAD
 SCB
 SCC
 SCGP
+SIRI
+SPALI
+SPRC
+STA
+STECON
+STGT
+TASCO
 TCAP
+TFG
+THAI
+THCOM
 TIDLOR
 TISCO
+TLI
+TOA
 TOP
 TRUE
 TTB
+TU
+VGI
 WHA
+WHAUP
