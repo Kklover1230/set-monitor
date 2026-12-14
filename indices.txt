@@ -1,0 +1,9 @@
+# รูปแบบ: ชื่อที่แสดง,สัญลักษณ์บน Yahoo Finance  (ดัชนีที่ Yahoo ไม่มีข้อมูล สคริปต์จะข้ามให้เอง)
+# ยืนยันแล้วว่ามีใน Yahoo: ^SET.BK
+# ที่เหลือเป็นการเดาชื่อสัญลักษณ์ ยังไม่ได้ทดสอบ ดูผลใน log ขั้น "Run python update_site.py"
+SET,^SET.BK
+SET50,^SET50.BK
+SET100,^SET100.BK
+sSET,^SSET.BK
+SETHD,^SETHD.BK
+mai,^MAI.BK
