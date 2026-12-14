@@ -1,6 +1,8 @@
 name: update-site
 
 on:
+  push:
+    branches: [main, master]   # แก้ไฟล์แล้ว Commit จะสร้างหน้าเว็บใหม่ทันที
   schedule:
     # เวลา GitHub เป็น UTC: 09:45 UTC = 16:45 น. เวลาไทย (จันทร์–ศุกร์)
     - cron: "45 9 * * 1-5"
