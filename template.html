@@ -85,7 +85,7 @@ tr:hover td,tr:hover th{background:var(--tint)}
 .newscat h3{margin:0 0 8px;font-size:17px}
 ul.news{list-style:none;margin:0;padding:0}
 ul.news li{padding:10px 0;border-bottom:1px solid var(--soft)}
-ul.news a{font-weight:600;text-decoration:none;line-height:1.4;display:block}
+ul.news a{font-weight:600;text-decoration:none;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 ul.news a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:3px}
 .meta{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
@@ -144,7 +144,7 @@ button{background:var(--y);color:#000;border:0;padding:6px 12px;font:inherit;fon
 {{BREADTH}}
 </div>
 </div>
-<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance · มูลค่าคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ อาจต่างจากตัวเลขทางการของ SET และอันดับอาจไม่ตรงกัน จัดอันดับเฉพาะหุ้นในรายชื่อที่กำหนดไว้ ไม่ใช่ทั้งตลาด · ดัชนีที่ Yahoo ไม่มีข้อมูลจะไม่แสดง และไม่แสดงปริมาณ/มูลค่าซื้อขายของดัชนี ซึ่งดูได้ที่ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a></p>
+<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance</p>
 </section>
 
 <section id="news" aria-labelledby="news-h">
