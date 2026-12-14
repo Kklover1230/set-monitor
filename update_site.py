@@ -65,20 +65,30 @@ def fetch_stocks(symbols: list[str]) -> list[dict]:
 
 
 def fetch_index() -> dict | None:
-    try:
-        import yfinance as yf
+    """ดึงดัชนี SET ลองสองวิธี และพิมพ์สาเหตุลง log ถ้าไม่สำเร็จ"""
+    import yfinance as yf
 
-        h = yf.Ticker(INDEX_TICKER).history(period="10d", auto_adjust=False).dropna(subset=["Close"])
-        if len(h) < 2:
-            return None
-        last, prev = h.iloc[-1], h.iloc[-2]
-        close, pclose = float(last["Close"]), float(prev["Close"])
-        return {"date": h.index[-1].date(), "close": close, "chg": close - pclose,
-                "pct": (close / pclose - 1) * 100,
-                "high": float(last["High"]), "low": float(last["Low"]), "prev": pclose}
-    except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
-        print("คำเตือน: ดึงดัชนีไม่ได้:", e, file=sys.stderr)
-        return None
+    for method in ("history", "download"):
+        try:
+            if method == "history":
+                h = yf.Ticker(INDEX_TICKER).history(period="1mo", auto_adjust=False)
+            else:
+                h = yf.download(INDEX_TICKER, period="1mo", interval="1d",
+                                auto_adjust=False, progress=False)
+                if getattr(h.columns, "nlevels", 1) > 1:
+                    h.columns = h.columns.get_level_values(0)
+            h = h.dropna(subset=["Close"])
+            print(f"ดัชนี {INDEX_TICKER} ({method}): ได้ {len(h)} แถว", file=sys.stderr)
+            if len(h) < 2:
+                continue
+            last, prev = h.iloc[-1], h.iloc[-2]
+            close, pclose = float(last["Close"]), float(prev["Close"])
+            return {"date": h.index[-1].date(), "close": close, "chg": close - pclose,
+                    "pct": (close / pclose - 1) * 100,
+                    "high": float(last["High"]), "low": float(last["Low"]), "prev": pclose}
+        except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
+            print(f"คำเตือน: ดึงดัชนีด้วย {method} ไม่ได้: {e!r}", file=sys.stderr)
+    return None
 
 
 def sign(x: float) -> str:
