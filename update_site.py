@@ -24,7 +24,7 @@ MIN_STOCKS = 20          # ต้องมีข้อมูลอย่าง�
 TOP_N = 10
 INDEX_TICKER = "^SET.BK"
 SITE_NAME = "SET Monitor"
-NEWS_PER_CAT = 6
+NEWS_PER_CAT = 5
 # (slug, ชื่อหมวด, คำค้นข่าว) แก้ไขหรือเพิ่มหมวดได้ตามต้องการ
 CATEGORIES = [
     ("market", "ข่าวตลาดหุ้นไทย", "หุ้นไทย SET Index"),
@@ -114,27 +114,44 @@ def fetch_stocks(symbols: list[str]) -> list[dict]:
     return rows
 
 
-def fetch_index() -> dict | None:
-    """ดึงดัชนี SET จาก Yahoo ถ้าได้แถวเดียว จะแสดงเฉพาะราคาปิด (ไม่เดาค่าเปลี่ยนแปลง)"""
+def load_indices() -> list[tuple[str, str]]:
+    out = []
+    for line in (ROOT / "indices.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip()
+        if "," in line:
+            label, tk = (x.strip() for x in line.split(",", 1))
+            if label and tk:
+                out.append((label, tk))
+    return out or [("SET", INDEX_TICKER)]
+
+
+def fetch_indices() -> list[dict]:
+    """ดึงดัชนีจาก Yahoo ตามรายการใน indices.txt ตัวที่ไม่มีข้อมูลจะถูกข้าม
+    ถ้าได้แถวเดียว จะแสดงเฉพาะราคาปิด (ไม่เดาค่าเปลี่ยนแปลง)"""
     import yfinance as yf
 
-    try:
-        h = yf.Ticker(INDEX_TICKER).history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
-        print(f"ดัชนี {INDEX_TICKER}: ได้ {len(h)} แถว\n{h.tail(3)}", file=sys.stderr)
+    out = []
+    for label, tk in load_indices():
+        try:
+            h = yf.Ticker(tk).history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
+        except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
+            print(f"คำเตือน: ดึงดัชนี {label} ({tk}) ไม่ได้: {e!r}", file=sys.stderr)
+            continue
+        print(f"ดัชนี {label} ({tk}): ได้ {len(h)} แถว", file=sys.stderr)
+        if label == "SET" and len(h):
+            print(h.tail(3), file=sys.stderr)
         if len(h) < 1:
-            return None
+            continue
         last = h.iloc[-1]
         close = float(last["Close"])
         prev = float(h.iloc[-2]["Close"]) if len(h) >= 2 else None
-        return {
-            "date": h.index[-1].date(), "close": close,
+        out.append({
+            "label": label, "date": h.index[-1].date(), "close": close,
             "chg": close - prev if prev else None,
             "pct": (close / prev - 1) * 100 if prev else None,
             "high": float(last["High"]), "low": float(last["Low"]), "prev": prev,
-        }
-    except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
-        print("คำเตือน: ดึงดัชนีไม่ได้:", repr(e), file=sys.stderr)
-        return None
+        })
+    return out
 
 
 # ---------------------------------------------------------------- ข่าว
@@ -238,19 +255,55 @@ def render_rows(top: list[dict]) -> str:
     for i, r in enumerate(top):
         c = cls(r["chg"])
         color = "var(--y)" if i == 0 else "var(--g)"
+        w = max(2, round(r["value"] / mx * 100))
         out.append(
             f'<tr><td class="mono">{i + 1}</td>'
             f'<th scope="row" class="sym mono">{esc(r["symbol"])}</th>'
             f'<td class="r mono">{r["close"]:,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%</td>'
-            f'<td class="r mono">{r["value"]:,.2f}</td>'
-            f'<td aria-hidden="true"><div style="height:10px;background:{color};width:{round(r["value"] / mx * 100)}%"></div></td></tr>'
+            f'<td class="r mono">{r["value"]:,.2f}'
+            f'<div class="vbar" aria-hidden="true" style="width:{w}%;background:{color}"></div></td></tr>'
         )
     return "\n".join(out)
 
 
-def render_page(top, idx, data_date, now, fresh, news, base) -> str:
+def render_index_rows(indices: list[dict]) -> str:
+    if not indices:
+        return '<tr><td colspan="4">ไม่มีข้อมูลดัชนีในรอบนี้</td></tr>'
+    out = []
+    for i in indices:
+        if i["chg"] is None:
+            c, chg, pct = "", "—", "—"
+        else:
+            c = cls(i["chg"])
+            chg = f'{sign(i["chg"])}{abs(i["chg"]):,.2f}'
+            pct = f'{sign(i["pct"])}{abs(i["pct"]):.2f}%'
+        out.append(f'<tr><th scope="row" class="sym">{esc(i["label"])}</th>'
+                   f'<td class="r mono">{i["close"]:,.2f}</td>'
+                   f'<td class="r mono {c}">{chg}</td><td class="r mono {c}">{pct}</td></tr>')
+    return "\n".join(out)
+
+
+def render_breadth(fresh: list[dict]) -> str:
+    up = sum(1 for r in fresh if r["chg"] > 0)
+    down = sum(1 for r in fresh if r["chg"] < 0)
+    flat = len(fresh) - up - down
+    total = sum(r["value"] for r in fresh)
+    return (
+        f'<div class="breadth"><div class="label">ภาพรวมหุ้นที่ติดตาม {len(fresh)} ตัว</div>'
+        f'<div class="bbar" role="img" aria-label="ขึ้น {up} ไม่เปลี่ยน {flat} ลง {down}">'
+        f'<span style="flex:{up};background:var(--g)"></span>'
+        f'<span style="flex:{flat};background:var(--mute)"></span>'
+        f'<span style="flex:{down};background:var(--r)"></span></div>'
+        f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>ไม่เปลี่ยน {flat}</span>'
+        f'<span class="d">ลง {down}</span></div>'
+        f'<p class="note">มูลค่าซื้อขายรวมโดยประมาณของหุ้นที่ติดตาม {total:,.0f} ล้านบาท</p></div>'
+    )
+
+
+def render_page(top, indices, data_date, now, fresh, news, base) -> str:
+    idx = next((i for i in indices if i["label"] == "SET"), None)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     if idx:
         if idx["chg"] is not None:
@@ -313,6 +366,7 @@ def render_page(top, idx, data_date, now, fresh, news, base) -> str:
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
+        "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
         "NEWS_NAV": news_nav, "NEWS": news_html,
         "DATA_DATE": thai_date(data_date),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
@@ -323,7 +377,7 @@ def render_page(top, idx, data_date, now, fresh, news, base) -> str:
     return tpl
 
 
-def build(rows, idx, now, news=None, base="") -> str:
+def build(rows, indices, now, news=None, base="") -> str:
     if not rows:
         raise RuntimeError("ไม่มีข้อมูลหุ้นเลย")
     latest = max(r["date"] for r in rows)
@@ -331,7 +385,7 @@ def build(rows, idx, now, news=None, base="") -> str:
     if len(fresh) < MIN_STOCKS:
         raise RuntimeError(f"มีข้อมูลวันที่ {latest} เพียง {len(fresh)} ตัว (ต้องการอย่างน้อย {MIN_STOCKS})")
     top = sorted(fresh, key=lambda r: r["value"], reverse=True)[:TOP_N]
-    return render_page(top, idx, latest, now, fresh, news or [], base)
+    return render_page(top, indices or [], latest, now, fresh, news or [], base)
 
 
 def main() -> int:
@@ -343,7 +397,7 @@ def main() -> int:
         print("คำเตือน: โหลดข่าวไม่ได้:", repr(e), file=sys.stderr)
         news = []
     try:
-        page = build(fetch_stocks(load_symbols()), fetch_index(), now, news, base)
+        page = build(fetch_stocks(load_symbols()), fetch_indices(), now, news, base)
     except Exception as e:
         print("ผิดพลาด:", e, file=sys.stderr)
         return 1
