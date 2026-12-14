@@ -32,6 +32,7 @@ CATEGORIES = [
     ("dividend", "เงินปันผลและ XD", "ปันผล XD หุ้นไทย"),
     ("ipo", "IPO และหุ้นเข้าใหม่", "IPO หุ้นไทย"),
     ("analyst", "บทวิเคราะห์และแนวโน้ม", "แนวรับ แนวต้าน หุ้นไทย"),
+    ("macro", "เศรษฐกิจและปัจจัยต่างประเทศ", "เฟด น้ำมัน ค่าเงินบาท หุ้นไทย"),
 ]
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
              "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
@@ -190,9 +191,10 @@ def fetch_news() -> list[dict]:
         items.sort(key=lambda i: i["dt"] or oldest, reverse=True)
         picked = []
         for i in items:
-            if i["title"] in seen:
+            key = "".join(i["title"].split(" | ")[0].lower().split())
+            if key in seen:
                 continue
-            seen.add(i["title"])
+            seen.add(key)
             picked.append(i)
             if len(picked) >= NEWS_PER_CAT:
                 break
@@ -285,6 +287,21 @@ def render_index_rows(indices: list[dict]) -> str:
     return "\n".join(out)
 
 
+def render_movers(fresh: list[dict]) -> str:
+    gain = sorted((r for r in fresh if r["pct"] > 0), key=lambda r: r["pct"], reverse=True)[:3]
+    lose = sorted((r for r in fresh if r["pct"] < 0), key=lambda r: r["pct"])[:3]
+
+    def col(title: str, rows: list[dict], c: str) -> str:
+        lis = "".join(
+            f'<li><span class="sym mono">{esc(r["symbol"])}</span>'
+            f'<span class="mono">{r["close"]:,.2f}</span>'
+            f'<span class="mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%</span></li>' for r in rows
+        ) or '<li><span>—</span></li>'
+        return f'<div class="mv"><div class="label">{title}</div><ul>{lis}</ul></div>'
+
+    return col("หุ้นขึ้นสูงสุด", gain, "mvu") + col("หุ้นลงมากสุด", lose, "mvd")
+
+
 def render_breadth(fresh: list[dict]) -> str:
     up = sum(1 for r in fresh if r["chg"] > 0)
     down = sum(1 for r in fresh if r["chg"] < 0)
@@ -366,7 +383,7 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
-        "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
+        "MOVERS": render_movers(fresh), "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
         "NEWS_NAV": news_nav, "NEWS": news_html,
         "DATA_DATE": thai_date(data_date),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
