@@ -33,62 +33,91 @@ def load_symbols() -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def ok(x) -> bool:
+    return x is not None and x == x  # ไม่ใช่ None และไม่ใช่ NaN
+
+
+def parse_stock(symbol: str, d) -> dict | None:
+    d = d[["Close", "Volume"]].dropna()
+    if len(d) < 2:
+        return None
+    last, prev = d.iloc[-1], d.iloc[-2]
+    if float(last["Volume"]) <= 0:
+        return None
+    close, pclose = float(last["Close"]), float(prev["Close"])
+    return {
+        "symbol": symbol,
+        "date": d.index[-1].date(),
+        "close": close,
+        "chg": close - pclose,
+        "pct": (close / pclose - 1) * 100,
+        "value": close * float(last["Volume"]) / 1e6,  # ล้านบาท (ค่าประมาณ)
+    }
+
+
 def fetch_stocks(symbols: list[str]) -> list[dict]:
+    import time
+
     import yfinance as yf
 
     tickers = [s + ".BK" for s in symbols]
+    # threads=False เลี่ยงข้อผิดพลาด "database is locked" ของแคช yfinance
     df = yf.download(tickers, period="10d", interval="1d", group_by="ticker",
-                     auto_adjust=False, progress=False, threads=True)
+                     auto_adjust=False, progress=False, threads=False)
     if df is None or df.empty:
         raise RuntimeError("Yahoo Finance ไม่ส่งข้อมูลกลับมา")
-    rows = []
+    rows, missing = [], []
     for s in symbols:
         try:
-            d = df[s + ".BK"][["Close", "Volume"]].dropna()
+            r = parse_stock(s, df[s + ".BK"])
         except KeyError:
-            continue
-        if len(d) < 2:
-            continue
-        last, prev = d.iloc[-1], d.iloc[-2]
-        if float(last["Volume"]) <= 0:
-            continue
-        close, pclose = float(last["Close"]), float(prev["Close"])
-        rows.append({
-            "symbol": s,
-            "date": d.index[-1].date(),
-            "close": close,
-            "chg": close - pclose,
-            "pct": (close / pclose - 1) * 100,
-            "value": close * float(last["Volume"]) / 1e6,  # ล้านบาท (ค่าประมาณ)
-        })
+            r = None
+        (rows if r else missing).append(r or s)
+    # ลองดึงตัวที่ขาดซ้ำทีละตัว
+    for s in missing:
+        for attempt in range(2):
+            try:
+                h = yf.Ticker(s + ".BK").history(period="10d", auto_adjust=False)
+                r = parse_stock(s, h)
+                if r:
+                    rows.append(r)
+                    break
+            except Exception as e:
+                print(f"คำเตือน: {s} ลองครั้งที่ {attempt + 1} ไม่สำเร็จ: {e!r}", file=sys.stderr)
+            time.sleep(1)
+        else:
+            print(f"ข้าม {s}: ไม่มีข้อมูล", file=sys.stderr)
     return rows
 
 
 def fetch_index() -> dict | None:
-    """ดึงดัชนี SET ลองสองวิธี และพิมพ์สาเหตุลง log ถ้าไม่สำเร็จ"""
+    """ดึงดัชนี SET ถ้า Yahoo ให้ข้อมูลแถวเดียว จะลองหาราคาปิดวันก่อนจาก fast_info"""
     import yfinance as yf
 
-    for method in ("history", "download"):
-        try:
-            if method == "history":
-                h = yf.Ticker(INDEX_TICKER).history(period="1mo", auto_adjust=False)
-            else:
-                h = yf.download(INDEX_TICKER, period="1mo", interval="1d",
-                                auto_adjust=False, progress=False)
-                if getattr(h.columns, "nlevels", 1) > 1:
-                    h.columns = h.columns.get_level_values(0)
-            h = h.dropna(subset=["Close"])
-            print(f"ดัชนี {INDEX_TICKER} ({method}): ได้ {len(h)} แถว", file=sys.stderr)
-            if len(h) < 2:
-                continue
-            last, prev = h.iloc[-1], h.iloc[-2]
-            close, pclose = float(last["Close"]), float(prev["Close"])
-            return {"date": h.index[-1].date(), "close": close, "chg": close - pclose,
-                    "pct": (close / pclose - 1) * 100,
-                    "high": float(last["High"]), "low": float(last["Low"]), "prev": pclose}
-        except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
-            print(f"คำเตือน: ดึงดัชนีด้วย {method} ไม่ได้: {e!r}", file=sys.stderr)
-    return None
+    try:
+        t = yf.Ticker(INDEX_TICKER)
+        h = t.history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
+        print(f"ดัชนี {INDEX_TICKER}: ได้ {len(h)} แถว\n{h.tail(3)}", file=sys.stderr)
+        if len(h) < 1:
+            return None
+        last = h.iloc[-1]
+        close = float(last["Close"])
+        prev = float(h.iloc[-2]["Close"]) if len(h) >= 2 else None
+        if prev is None:
+            try:
+                p = float(t.fast_info["previous_close"])
+                prev = p if ok(p) and p > 0 and p != close else None
+            except Exception as e:
+                print("fast_info ใช้ไม่ได้:", repr(e), file=sys.stderr)
+        return {
+            "date": h.index[-1].date(), "close": close,
+            "chg": close - prev if prev else None,
+            "pct": (close / prev - 1) * 100 if prev else None,
+            "high": float(last["High"]), "low": float(last["Low"]), "prev": prev,
+        }
+    except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
+        print("คำเตือน: ดึงดัชนีไม่ได้:", repr(e), file=sys.stderr)
+        return None
 
 
 def sign(x: float) -> str:
@@ -121,11 +150,18 @@ def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetim
                 fresh: list[dict] | None = None) -> str:
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     if idx:
-        c = cls(idx["chg"])
-        pill = (f'<span class="pill {"down" if c == "d" else "up"} mono">'
-                f'{sign(idx["chg"])}{abs(idx["chg"]):,.2f} ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)</span>')
-        meta = (f'ราคาปิด {thai_date(idx["date"])} · สูงสุด {idx["high"]:,.2f} · ต่ำสุด {idx["low"]:,.2f} '
-                f'· ปิดวันก่อน {idx["prev"]:,.2f}')
+        if idx["chg"] is not None:
+            c = cls(idx["chg"])
+            pill = (f'<span class="pill {"down" if c == "d" else "up"} mono">'
+                    f'{sign(idx["chg"])}{abs(idx["chg"]):,.2f} ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)</span>')
+        else:
+            pill = ""
+        parts = [f'ราคาปิด {thai_date(idx["date"])}']
+        if ok(idx["high"]) and ok(idx["low"]):
+            parts.append(f'สูงสุด {idx["high"]:,.2f} · ต่ำสุด {idx["low"]:,.2f}')
+        if idx["prev"]:
+            parts.append(f'ปิดวันก่อน {idx["prev"]:,.2f}')
+        meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
         label = "SET Index · ตลาดหลักทรัพย์แห่งประเทศไทย"
     else:
