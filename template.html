@@ -51,7 +51,7 @@ button{background:var(--y);color:#000;border:0;padding:6px 12px;font:inherit;fon
 <body>
 <header><div class="wrap">
 <div class="logo"><i></i>SET MONITOR</div>
-<nav><a href="#market">ตลาด</a><a href="#stocks">Top 5</a><a href="#guide">คู่มือ</a></nav>
+<nav><a href="#market">ตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#guide">คู่มือ</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -63,7 +63,7 @@ button{background:var(--y);color:#000;border:0;padding:6px 12px;font:inherit;fon
 </div>
 
 <section id="stocks">
-<h2>5 อันดับตามมูลค่าซื้อขายโดยประมาณ</h2>
+<h2>{{TOP_N}} อันดับตามมูลค่าซื้อขายโดยประมาณ</h2>
 <div class="scroll"><table>
 <thead><tr><th>#</th><th>ชื่อย่อ</th><th class="r">ราคาปิด (บาท)</th><th class="r">เปลี่ยนแปลง</th><th class="r">%</th><th class="r">มูลค่าโดยประมาณ (ล้านบาท)</th><th style="width:22%"></th></tr></thead>
 <tbody>
