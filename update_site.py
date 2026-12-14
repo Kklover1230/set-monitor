@@ -117,7 +117,8 @@ def render_rows(top: list[dict]) -> str:
     return "\n".join(out)
 
 
-def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetime) -> str:
+def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetime,
+                fresh: list[dict] | None = None) -> str:
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     if idx:
         c = cls(idx["chg"])
@@ -126,9 +127,20 @@ def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetim
         meta = (f'ราคาปิด {thai_date(idx["date"])} · สูงสุด {idx["high"]:,.2f} · ต่ำสุด {idx["low"]:,.2f} '
                 f'· ปิดวันก่อน {idx["prev"]:,.2f}')
         close = f'{idx["close"]:,.2f}'
+        label = "SET Index · ตลาดหลักทรัพย์แห่งประเทศไทย"
     else:
-        pill, meta, close = "", "ไม่มีข้อมูลดัชนีในรอบนี้", "—"
+        # ไม่มีข้อมูลดัชนี: แสดงภาพรวมจากหุ้นที่ติดตามแทน เพื่อไม่ให้กรอบดำว่าง
+        fresh = fresh or top
+        up = sum(1 for r in fresh if r["chg"] > 0)
+        down = sum(1 for r in fresh if r["chg"] < 0)
+        flat = len(fresh) - up - down
+        close = thai_date(data_date)
+        pill = ""
+        meta = (f"ภาพรวมหุ้นที่ติดตาม {len(fresh)} ตัว: ขึ้น {up} · ลง {down} · ไม่เปลี่ยน {flat} "
+                f"· ไม่มีข้อมูลดัชนี SET ในรอบนี้")
+        label = "ภาพรวมตลาดหลักทรัพย์แห่งประเทศไทย · ปิดตลาดวันที่"
     repl = {
+        "HERO_LABEL": label,
         "INDEX_CLOSE": close,
         "INDEX_PILL": pill,
         "INDEX_META": meta,
@@ -150,7 +162,7 @@ def build(rows: list[dict], idx: dict | None, now: datetime) -> str:
     if len(fresh) < MIN_STOCKS:
         raise RuntimeError(f"มีข้อมูลวันที่ {latest} เพียง {len(fresh)} ตัว (ต้องการอย่างน้อย {MIN_STOCKS})")
     top = sorted(fresh, key=lambda r: r["value"], reverse=True)[:TOP_N]
-    return render_page(top, idx, latest, now)
+    return render_page(top, idx, latest, now, fresh)
 
 
 def main() -> int:
