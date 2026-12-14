@@ -1,0 +1,55 @@
+# รายชื่อหุ้นที่ใช้จัดอันดับมูลค่าซื้อขาย (ชื่อย่อ 1 ตัวต่อบรรทัด ไม่ต้องใส่ .BK)
+# นี่คือรายชื่อหุ้นขนาดใหญ่โดยประมาณ ไม่ใช่รายชื่อ SET50 ทางการ
+# SET50 ทางการปรับทุก 6 เดือน (รอบล่าสุดมีผล 21 ธ.ค. 2026) ตรวจที่ set.or.th แล้วแก้ไฟล์นี้
+# หุ้นที่ Yahoo ไม่มีข้อมูล สคริปต์จะข้ามให้เอง
+ADVANC
+AMATA
+AOT
+AWC
+BANPU
+BBL
+BCP
+BDMS
+BEM
+BGRIM
+BH
+BJC
+BTS
+CBG
+CENTEL
+COM7
+CPALL
+CPAXT
+CPF
+CPN
+CRC
+DELTA
+EGCO
+GPSC
+GULF
+HANA
+HMPRO
+IVL
+KBANK
+KCE
+KKP
+KTB
+KTC
+MINT
+MTC
+OR
+OSP
+PTT
+PTTEP
+PTTGC
+RATCH
+SCB
+SCC
+SCGP
+TCAP
+TIDLOR
+TISCO
+TOP
+TRUE
+TTB
+WHA
