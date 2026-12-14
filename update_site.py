@@ -259,7 +259,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
             more = (f'<a class="more" href="news/{c["slug"]}.html">'
                     f'อ่านข่าวเพิ่มเติม</a>')
         blocks.append(f'<div class="newscat {tone}" id="news-{c["slug"]}"><h3><span class="num">{num}</span>'
-                      f'<span>{esc(c["name"])}</span><span class="cnt">{len(c["items"])} ข่าว</span></h3>'
+                      f'<span>{esc(c["name"])}</span></h3>'
                       f'<ul class="news">{"".join(lis)}</ul>{more}</div>')
     nav = '<nav class="chips" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
     return nav, '<div class="newsgrid">' + "".join(blocks) + "</div>", flat
