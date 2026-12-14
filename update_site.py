@@ -25,6 +25,8 @@ TOP_N = 10
 INDEX_TICKER = "^SET.BK"
 SITE_NAME = "SET Monitor"
 NEWS_PER_CAT = 5
+MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
+SKIP_SOURCES = {"facebook", "youtube", "tiktok", "instagram", "x", "twitter"}  # โพสต์โซเชียลมักยาวและไม่ใช่ข่าว
 # (slug, ชื่อหมวด, คำค้นข่าว) แก้ไขหรือเพิ่มหมวดได้ตามต้องการ
 CATEGORIES = [
     ("market", "ข่าวตลาดหุ้นไทย", "หุ้นไทย SET Index"),
@@ -174,6 +176,11 @@ def fetch_feed(query: str) -> list[dict]:
             dt = None
         if source and title.endswith(" - " + source):
             title = title[: -len(source) - 3].rstrip()
+        title = " ".join(title.split())
+        if source.lower() in SKIP_SOURCES:
+            continue
+        if len(title) > MAX_TITLE:
+            title = title[:MAX_TITLE].rstrip() + "\u2026"
         if title and link.startswith("http"):
             items.append({"title": title, "link": link, "source": source, "dt": dt})
     return items
