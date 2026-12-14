@@ -9,6 +9,7 @@
 import html
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -24,7 +25,8 @@ MIN_STOCKS = 20          # ต้องมีข้อมูลอย่าง�
 TOP_N = 10
 INDEX_TICKER = "^SET.BK"
 SITE_NAME = "SET Monitor"
-NEWS_PER_CAT = 5
+NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
+ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
 MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
 SKIP_SOURCES = {"facebook", "youtube", "tiktok", "instagram", "x", "twitter"}  # โพสต์โซเชียลมักยาวและไม่ใช่ข่าว
 # (slug, ชื่อหมวด, คำค้นข่าว) แก้ไขหรือเพิ่มหมวดได้ตามต้องการ
@@ -158,9 +160,9 @@ def fetch_indices() -> list[dict]:
 
 
 # ---------------------------------------------------------------- ข่าว
-def fetch_feed(query: str) -> list[dict]:
+def fetch_feed(query: str, days: int = 7) -> list[dict]:
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": query + " when:3d", "hl": "th", "gl": "TH", "ceid": "TH:th"})
+        {"q": query + f" when:{days}d", "hl": "th", "gl": "TH", "ceid": "TH:th"})
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SETMonitorBot/1.0)"})
     with urllib.request.urlopen(req, timeout=20) as r:
         root = ET.fromstring(r.read())
@@ -186,9 +188,14 @@ def fetch_feed(query: str) -> list[dict]:
     return items
 
 
+def title_key(title: str) -> str:
+    return "".join(title.split(" | ")[0].lower().split())
+
+
 def fetch_news() -> list[dict]:
-    seen, out = set(), []
+    """ข่าวต่อหมวด สูงสุด ARCHIVE_N รายการ เรียงใหม่สุดก่อน ตัดข่าวซ้ำภายในหมวด"""
     oldest = datetime(1970, 1, 1, tzinfo=TZ)
+    out = []
     for slug, name, query in CATEGORIES:
         try:
             items = fetch_feed(query)
@@ -196,16 +203,33 @@ def fetch_news() -> list[dict]:
             print(f"คำเตือน: ดึงข่าวหมวด {name} ไม่ได้: {e!r}", file=sys.stderr)
             items = []
         items.sort(key=lambda i: i["dt"] or oldest, reverse=True)
-        picked = []
+        seen, picked = set(), []
         for i in items:
-            key = "".join(i["title"].split(" | ")[0].lower().split())
-            if key in seen:
+            k = title_key(i["title"])
+            if k in seen:
                 continue
-            seen.add(key)
+            seen.add(k)
+            picked.append(i)
+            if len(picked) >= ARCHIVE_N:
+                break
+        out.append({"slug": slug, "name": name, "items": picked})
+    return out
+
+
+def home_view(news: list[dict]) -> list[dict]:
+    """มุมมองหน้าแรก: หมวดละ NEWS_PER_CAT ข่าว และไม่ซ้ำกันข้ามหมวด"""
+    seen, out = set(), []
+    for c in news:
+        picked = []
+        for i in c["items"]:
+            k = title_key(i["title"])
+            if k in seen:
+                continue
+            seen.add(k)
             picked.append(i)
             if len(picked) >= NEWS_PER_CAT:
                 break
-        out.append({"slug": slug, "name": name, "items": picked})
+        out.append({"slug": c["slug"], "name": c["name"], "items": picked, "total": len(c["items"])})
     return out
 
 
@@ -217,7 +241,9 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
     for c in news:
         if not c["items"]:
             continue
-        chips.append(f'<a href="#news-{c["slug"]}">{esc(c["name"])}</a>')
+        k = len(chips)
+        tone, num = ("c1" if k % 2 == 0 else "c2"), f"{k + 1:02d}"
+        chips.append(f'<a class="{tone}" href="#news-{c["slug"]}"><span class="num">{num}</span>{esc(c["name"])}</a>')
         lis = []
         for i in c["items"]:
             when = ""
@@ -228,10 +254,67 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
             meta = " · ".join(x for x in (esc(i["source"]), when) if x)
             lis.append(f'<li><a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">'
                        f'{esc(i["title"])}</a><span class="meta">{meta}</span></li>')
-        blocks.append(f'<div class="newscat" id="news-{c["slug"]}"><h3>{esc(c["name"])}</h3>'
-                      f'<ul class="news">{"".join(lis)}</ul></div>')
+        more = ""
+        if c.get("total"):
+            more = (f'<a class="more" href="news/{c["slug"]}.html">'
+                    f'อ่านข่าวเพิ่มเติม · ทั้งหมด {c["total"]} ข่าว <span aria-hidden="true">→</span></a>')
+        blocks.append(f'<div class="newscat {tone}" id="news-{c["slug"]}"><h3><span class="num">{num}</span>'
+                      f'<span>{esc(c["name"])}</span><span class="cnt">{len(c["items"])} ข่าว</span></h3>'
+                      f'<ul class="news">{"".join(lis)}</ul>{more}</div>')
     nav = '<nav class="chips" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
     return nav, '<div class="newsgrid">' + "".join(blocks) + "</div>", flat
+
+
+def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> str:
+    tpl = (ROOT / "news_page.html").read_text(encoding="utf-8")
+    style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
+    visible = [c for c in news if c["items"]]
+    chips, tone = [], "c1"
+    for k, c in enumerate(visible):
+        t = "c1" if k % 2 == 0 else "c2"
+        cur = ' aria-current="page"' if c["slug"] == cat["slug"] else ""
+        if cur:
+            tone = t
+        chips.append(f'<a class="{t}" href="{c["slug"]}.html"{cur}><span class="num">{k + 1:02d}</span>{esc(c["name"])}</a>')
+    lis = []
+    for n, i in enumerate(cat["items"], 1):
+        when = ""
+        if i["dt"]:
+            d = i["dt"]
+            when = f'<time datetime="{d.isoformat()}">{thai_date(d.date())} {d.strftime("%H:%M")} น.</time>'
+        meta = " · ".join(x for x in (esc(i["source"]), when) if x)
+        lis.append(f'<li><span class="idx mono">{n:02d}</span><div>'
+                   f'<a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">{esc(i["title"])}</a>'
+                   f'<span class="meta">{meta}</span></div></li>')
+    name, count = cat["name"], len(cat["items"])
+    title = f"{name} {count} ข่าวล่าสุด | {SITE_NAME}"
+    desc = (f"รวมหัวข้อ{name} {count} ข่าวล่าสุดของตลาดหุ้นไทย อัปเดต {thai_date(now.date())} "
+            f"ลิงก์ไปยังเว็บไซต์สำนักข่าวต้นทาง")
+    url = f"{base}news/{cat['slug']}.html" if base else ""
+    canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
+    graph = [
+        {"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
+         "dateModified": now.isoformat(), **({"url": url} if url else {})},
+        {"@type": "ItemList", "name": f"{name} ล่าสุด",
+         "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": i["link"], "name": i["title"]}
+                             for n, i in enumerate(cat["items"])]},
+    ]
+    if base:
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
+            {"@type": "ListItem", "position": 2, "name": "ข่าวหุ้น", "item": base + "#news"},
+            {"@type": "ListItem", "position": 3, "name": name, "item": url}]})
+    ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+    repl = {
+        "STYLE": style, "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld,
+        "NAME": esc(name), "TONE": tone, "COUNT": str(count), "CHIPS": "".join(chips),
+        "LIST": "".join(lis),
+        "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
+        "UPDATED_ISO": now.isoformat(timespec="minutes"),
+    }
+    for k, v in repl.items():
+        tpl = tpl.replace("{{" + k + "}}", v)
+    return tpl
 
 
 # ---------------------------------------------------------------- เว็บ/SEO
@@ -362,7 +445,7 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
                 f"และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
     title += f" | {SITE_NAME}"
 
-    news_nav, news_html, flat_news = render_news(news)
+    news_nav, news_html, flat_news = render_news(home_view(news))
 
     canon = ""
     if base:
@@ -428,13 +511,22 @@ def main() -> int:
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
+    urls = [base] if base else []
+    cats = [c for c in news if c["items"]]
+    if cats:
+        (out / "news").mkdir(exist_ok=True)
+    for c in cats:
+        (out / "news" / f"{c['slug']}.html").write_text(render_news_page(c, news, now, base), encoding="utf-8")
+        if base:
+            urls.append(f"{base}news/{c['slug']}.html")
     if base:
         (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
+        entries = "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{now.date().isoformat()}</lastmod>"
+                          f"<changefreq>daily</changefreq></url>\n" for u in urls)
         (out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            f'  <url><loc>{esc(base)}</loc><lastmod>{now.date().isoformat()}</lastmod>'
-            '<changefreq>daily</changefreq></url>\n</urlset>\n', encoding="utf-8")
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries + '</urlset>\n',
+            encoding="utf-8")
     else:
         print("คำเตือน: ไม่ทราบ URL เว็บ จึงไม่สร้าง canonical/sitemap (ตั้งค่า SITE_URL ได้)", file=sys.stderr)
     print("เขียน site/index.html เรียบร้อย")
