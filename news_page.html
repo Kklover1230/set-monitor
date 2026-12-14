@@ -46,5 +46,20 @@ document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
 r.setAttribute("data-theme",dark?"light":"dark")});
 </script>
+<button id="totop" type="button" aria-label="กลับขึ้นด้านบน" title="กลับขึ้นด้านบน">
+<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 19V6M5.5 12.5 12 6l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
+</button>
+<script>
+(function(){
+var b=document.getElementById("totop");if(!b)return;
+function t(){b.classList.toggle("show",(window.scrollY||document.documentElement.scrollTop)>400)}
+window.addEventListener("scroll",t,{passive:true});t();
+b.addEventListener("click",function(){
+var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+window.scrollTo({top:0,behavior:calm?"auto":"smooth"});
+var a=document.querySelector(".skip");if(a){a.focus({preventScroll:true});a.blur()}
+});
+})();
+</script>
 </body>
 </html>
