@@ -243,7 +243,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
             continue
         k = len(chips)
         tone, num = ("c1" if k % 2 == 0 else "c2"), f"{k + 1:02d}"
-        chips.append(f'<a class="{tone}" href="news/{c["slug"]}.html"><span class="num">{num}</span>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{tone}" href="news/{c["slug"]}.html">{esc(c["name"])}</a>')
         lis = []
         for i in c["items"]:
             when = ""
@@ -275,7 +275,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
         cur = ' aria-current="page"' if c["slug"] == cat["slug"] else ""
         if cur:
             tone = t
-        chips.append(f'<a class="{t}" href="{c["slug"]}.html"{cur}><span class="num">{k + 1:02d}</span>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{t}" href="{c["slug"]}.html"{cur}>{esc(c["name"])}</a>')
     lis = []
     for n, i in enumerate(cat["items"], 1):
         when = ""
