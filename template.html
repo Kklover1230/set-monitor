@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"
 a{color:inherit}
 .skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:var(--y);color:#000;padding:8px 12px;z-index:10}
 .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 header{border-bottom:4px solid var(--y);padding:16px 0}
 header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font-weight:800;letter-spacing:.14em;font-size:20px;display:flex;align-items:center;gap:10px;text-decoration:none}
@@ -60,8 +60,17 @@ tr:hover td,tr:hover th{background:var(--tint)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
 .chips a{border:1px solid var(--line);padding:4px 12px;font-size:13px;text-decoration:none}
 .chips a:hover{background:var(--y);color:#000;border-color:var(--y)}
+.cols2{display:grid;gap:24px}
+@media(min-width:900px){.cols2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-top:6px solid var(--y);padding:16px 16px 12px;min-width:0}
+.card.g{border-top-color:var(--g)}
+.card h2{margin-top:0}
+.vbar{height:4px;margin:4px 0 0 auto}
+.breadth{margin-top:20px;padding-top:14px;border-top:1px solid var(--soft)}
+.bbar{display:flex;height:12px;margin:8px 0;background:var(--soft)}
+.bnums{display:flex;justify-content:space-between;font-size:14px}
 .newsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
-.newscat{border-top:4px solid var(--y);padding-top:8px}
+.newscat{border:1px solid var(--line);border-top:6px solid var(--y);padding:12px 14px}
 .newscat:nth-child(even){border-top-color:var(--g)}
 .newscat h3{margin:0 0 8px;font-size:17px}
 ul.news{list-style:none;margin:0;padding:0}
@@ -83,7 +92,7 @@ button{background:var(--y);color:#000;border:0;padding:6px 12px;font:inherit;fon
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header><div class="wrap">
 <a class="logo" href="#market" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="#market">ตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
+<nav class="main" aria-label="เมนูหลัก"><a href="#market">ตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
 </div></header>
 
 <main class="wrap" id="content">
@@ -95,15 +104,30 @@ button{background:var(--y);color:#000;border:0;padding:6px 12px;font:inherit;fon
 </div>
 
 <section id="stocks" aria-labelledby="stocks-h">
+<div class="cols2">
+<div class="card">
 <h2 id="stocks-h">{{TOP_N}} อันดับตามมูลค่าซื้อขายโดยประมาณ</h2>
 <div class="scroll"><table>
 <caption class="label" style="text-align:left;padding-bottom:8px">หุ้นที่มีมูลค่าซื้อขายสูงสุด ข้อมูลปิดตลาดวันที่ {{DATA_DATE}}</caption>
-<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด (บาท)</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่าโดยประมาณ (ล้านบาท)</th><th scope="col" style="width:22%"><span class="skip">เปรียบเทียบมูลค่า</span></th></tr></thead>
+<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>
 <tbody>
 {{ROWS}}
 </tbody>
 </table></div>
-<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance · มูลค่าคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ อาจต่างจากตัวเลขทางการของ SET และอันดับอาจไม่ตรงกัน จัดอันดับเฉพาะหุ้นในรายชื่อที่กำหนดไว้ ไม่ใช่ทั้งตลาด</p>
+</div>
+<div class="card g" id="indices">
+<h2 id="indices-h">ดัชนีตลาดหลักทรัพย์</h2>
+<div class="scroll"><table>
+<caption class="label" style="text-align:left;padding-bottom:8px">ดัชนีหลักของตลาดหุ้นไทย ข้อมูลปิดตลาด</caption>
+<thead><tr><th scope="col">ดัชนี</th><th scope="col" class="r">ล่าสุด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th></tr></thead>
+<tbody>
+{{INDEX_ROWS}}
+</tbody>
+</table></div>
+{{BREADTH}}
+</div>
+</div>
+<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance · มูลค่าคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ อาจต่างจากตัวเลขทางการของ SET และอันดับอาจไม่ตรงกัน จัดอันดับเฉพาะหุ้นในรายชื่อที่กำหนดไว้ ไม่ใช่ทั้งตลาด · ดัชนีที่ Yahoo ไม่มีข้อมูลจะไม่แสดง และไม่แสดงปริมาณ/มูลค่าซื้อขายของดัชนี ซึ่งดูได้ที่ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a></p>
 </section>
 
 <section id="news" aria-labelledby="news-h">
