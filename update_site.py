@@ -243,7 +243,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
             continue
         k = len(chips)
         tone, num = ("c1" if k % 2 == 0 else "c2"), f"{k + 1:02d}"
-        chips.append(f'<a class="{tone}" href="#news-{c["slug"]}"><span class="num">{num}</span>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{tone}" href="news/{c["slug"]}.html"><span class="num">{num}</span>{esc(c["name"])}</a>')
         lis = []
         for i in c["items"]:
             when = ""
@@ -261,7 +261,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
         blocks.append(f'<div class="newscat {tone}" id="news-{c["slug"]}"><h3><span class="num">{num}</span>'
                       f'<span>{esc(c["name"])}</span></h3>'
                       f'<ul class="news">{"".join(lis)}</ul>{more}</div>')
-    nav = '<nav class="chips" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
+    nav = '<nav class="menubar" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
     return nav, '<div class="newsgrid">' + "".join(blocks) + "</div>", flat
 
 
