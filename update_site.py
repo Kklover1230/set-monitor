@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""สร้างหน้าเว็บ SET Monitor จากข้อมูล Yahoo Finance (yfinance)
+"""สร้างหน้าเว็บ SET Monitor จาก Yahoo Finance (yfinance) + หัวข้อข่าวหุ้นไทยจาก Google News RSS
 
 ใช้งาน:  python update_site.py
-ผลลัพธ์: site/index.html
-ถ้าข้อมูลไม่ครบหรือดึงไม่ได้ สคริปต์จะจบด้วย exit code 1 เพื่อไม่ให้เผยแพร่หน้าที่ผิดพลาด
+ผลลัพธ์: site/index.html, site/robots.txt, site/sitemap.xml
+ถ้าข้อมูลหุ้นไม่ครบหรือดึงไม่ได้ สคริปต์จะจบด้วย exit code 1 เพื่อไม่ให้เผยแพร่หน้าที่ผิดพลาด
+(ข่าวเป็นข้อมูลเสริม ถ้าโหลดไม่ได้ หน้าเว็บยังสร้างได้ตามปกติ)
 """
 import html
+import json
+import os
 import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import date, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -16,6 +23,16 @@ TZ = ZoneInfo("Asia/Bangkok")
 MIN_STOCKS = 20          # ต้องมีข้อมูลอย่างน้อยกี่ตัว จึงจะถือว่าดึงสำเร็จ
 TOP_N = 10
 INDEX_TICKER = "^SET.BK"
+SITE_NAME = "SET Monitor"
+NEWS_PER_CAT = 6
+# (slug, ชื่อหมวด, คำค้นข่าว) แก้ไขหรือเพิ่มหมวดได้ตามต้องการ
+CATEGORIES = [
+    ("market", "ข่าวตลาดหุ้นไทย", "หุ้นไทย SET Index"),
+    ("earnings", "งบการเงินและผลประกอบการ", "งบการเงิน ผลประกอบการ หุ้นไทย"),
+    ("dividend", "เงินปันผลและ XD", "ปันผล XD หุ้นไทย"),
+    ("ipo", "IPO และหุ้นเข้าใหม่", "IPO หุ้นไทย"),
+    ("analyst", "บทวิเคราะห์และแนวโน้ม", "แนวรับ แนวต้าน หุ้นไทย"),
+]
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
              "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
@@ -24,6 +41,15 @@ def thai_date(d: date) -> str:
     return f"{d.day} {TH_MONTHS[d.month - 1]} {d.year}"
 
 
+def ok(x) -> bool:
+    return x is not None and x == x  # ไม่ใช่ None และไม่ใช่ NaN
+
+
+def esc(t: str) -> str:
+    return html.escape(t, quote=True)
+
+
+# ---------------------------------------------------------------- หุ้น
 def load_symbols() -> list[str]:
     out = []
     for line in (ROOT / "symbols.txt").read_text(encoding="utf-8").splitlines():
@@ -31,10 +57,6 @@ def load_symbols() -> list[str]:
         if line:
             out.append(line)
     return list(dict.fromkeys(out))
-
-
-def ok(x) -> bool:
-    return x is not None and x == x  # ไม่ใช่ None และไม่ใช่ NaN
 
 
 def parse_stock(symbol: str, d) -> dict | None:
@@ -72,9 +94,11 @@ def fetch_stocks(symbols: list[str]) -> list[dict]:
             r = parse_stock(s, df[s + ".BK"])
         except KeyError:
             r = None
-        (rows if r else missing).append(r or s)
-    # ลองดึงตัวที่ขาดซ้ำทีละตัว
-    for s in missing:
+        if r:
+            rows.append(r)
+        else:
+            missing.append(s)
+    for s in missing:  # ลองดึงตัวที่ขาดซ้ำทีละตัว
         for attempt in range(2):
             try:
                 h = yf.Ticker(s + ".BK").history(period="10d", auto_adjust=False)
@@ -91,24 +115,17 @@ def fetch_stocks(symbols: list[str]) -> list[dict]:
 
 
 def fetch_index() -> dict | None:
-    """ดึงดัชนี SET ถ้า Yahoo ให้ข้อมูลแถวเดียว จะลองหาราคาปิดวันก่อนจาก fast_info"""
+    """ดึงดัชนี SET จาก Yahoo ถ้าได้แถวเดียว จะแสดงเฉพาะราคาปิด (ไม่เดาค่าเปลี่ยนแปลง)"""
     import yfinance as yf
 
     try:
-        t = yf.Ticker(INDEX_TICKER)
-        h = t.history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
+        h = yf.Ticker(INDEX_TICKER).history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
         print(f"ดัชนี {INDEX_TICKER}: ได้ {len(h)} แถว\n{h.tail(3)}", file=sys.stderr)
         if len(h) < 1:
             return None
         last = h.iloc[-1]
         close = float(last["Close"])
         prev = float(h.iloc[-2]["Close"]) if len(h) >= 2 else None
-        if prev is None:
-            try:
-                p = float(t.fast_info["previous_close"])
-                prev = p if ok(p) and p > 0 and p != close else None
-            except Exception as e:
-                print("fast_info ใช้ไม่ได้:", repr(e), file=sys.stderr)
         return {
             "date": h.index[-1].date(), "close": close,
             "chg": close - prev if prev else None,
@@ -118,6 +135,93 @@ def fetch_index() -> dict | None:
     except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
         print("คำเตือน: ดึงดัชนีไม่ได้:", repr(e), file=sys.stderr)
         return None
+
+
+# ---------------------------------------------------------------- ข่าว
+def fetch_feed(query: str) -> list[dict]:
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": query + " when:3d", "hl": "th", "gl": "TH", "ceid": "TH:th"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SETMonitorBot/1.0)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        root = ET.fromstring(r.read())
+    items = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        link = (it.findtext("link") or "").strip()
+        src_el = it.find("source")
+        source = (src_el.text or "").strip() if src_el is not None else ""
+        try:
+            dt = parsedate_to_datetime(it.findtext("pubDate")).astimezone(TZ)
+        except Exception:
+            dt = None
+        if source and title.endswith(" - " + source):
+            title = title[: -len(source) - 3].rstrip()
+        if title and link.startswith("http"):
+            items.append({"title": title, "link": link, "source": source, "dt": dt})
+    return items
+
+
+def fetch_news() -> list[dict]:
+    seen, out = set(), []
+    oldest = datetime(1970, 1, 1, tzinfo=TZ)
+    for slug, name, query in CATEGORIES:
+        try:
+            items = fetch_feed(query)
+        except Exception as e:
+            print(f"คำเตือน: ดึงข่าวหมวด {name} ไม่ได้: {e!r}", file=sys.stderr)
+            items = []
+        items.sort(key=lambda i: i["dt"] or oldest, reverse=True)
+        picked = []
+        for i in items:
+            if i["title"] in seen:
+                continue
+            seen.add(i["title"])
+            picked.append(i)
+            if len(picked) >= NEWS_PER_CAT:
+                break
+        out.append({"slug": slug, "name": name, "items": picked})
+    return out
+
+
+def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
+    flat = [i for c in news for i in c["items"]]
+    if not flat:
+        return "", '<p class="note">ไม่สามารถโหลดหัวข้อข่าวในรอบนี้ จะลองใหม่ในรอบอัปเดตถัดไป</p>', []
+    chips, blocks = [], []
+    for c in news:
+        if not c["items"]:
+            continue
+        chips.append(f'<a href="#news-{c["slug"]}">{esc(c["name"])}</a>')
+        lis = []
+        for i in c["items"]:
+            when = ""
+            if i["dt"]:
+                d = i["dt"]
+                when = (f'<time datetime="{d.isoformat()}">{thai_date(d.date())} '
+                        f'{d.strftime("%H:%M")} น.</time>')
+            meta = " · ".join(x for x in (esc(i["source"]), when) if x)
+            lis.append(f'<li><a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">'
+                       f'{esc(i["title"])}</a><span class="meta">{meta}</span></li>')
+        blocks.append(f'<div class="newscat" id="news-{c["slug"]}"><h3>{esc(c["name"])}</h3>'
+                      f'<ul class="news">{"".join(lis)}</ul></div>')
+    nav = '<nav class="chips" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
+    return nav, '<div class="newsgrid">' + "".join(blocks) + "</div>", flat
+
+
+# ---------------------------------------------------------------- เว็บ/SEO
+def site_url() -> str:
+    u = os.environ.get("SITE_URL", "").strip()
+    if not u:
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        if "/" in repo:
+            owner, name = repo.split("/", 1)
+            if name.lower() == f"{owner.lower()}.github.io":
+                u = f"https://{name.lower()}/"
+            else:
+                u = f"https://{owner.lower()}.github.io/{name}/"
+    if u and not u.endswith("/"):
+        u += "/"
+    return u
 
 
 def sign(x: float) -> str:
@@ -136,18 +240,17 @@ def render_rows(top: list[dict]) -> str:
         color = "var(--y)" if i == 0 else "var(--g)"
         out.append(
             f'<tr><td class="mono">{i + 1}</td>'
-            f'<td class="sym mono">{html.escape(r["symbol"])}</td>'
+            f'<th scope="row" class="sym mono">{esc(r["symbol"])}</th>'
             f'<td class="r mono">{r["close"]:,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%</td>'
             f'<td class="r mono">{r["value"]:,.2f}</td>'
-            f'<td><div style="height:10px;background:{color};width:{round(r["value"] / mx * 100)}%"></div></td></tr>'
+            f'<td aria-hidden="true"><div style="height:10px;background:{color};width:{round(r["value"] / mx * 100)}%"></div></td></tr>'
         )
     return "\n".join(out)
 
 
-def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetime,
-                fresh: list[dict] | None = None) -> str:
+def render_page(top, idx, data_date, now, fresh, news, base) -> str:
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     if idx:
         if idx["chg"] is not None:
@@ -163,10 +266,12 @@ def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetim
             parts.append(f'ปิดวันก่อน {idx["prev"]:,.2f}')
         meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
-        label = "SET Index · ตลาดหลักทรัพย์แห่งประเทศไทย"
+        label = "ตลาดหุ้นไทยวันนี้ · SET Index"
+        chg_txt = (f' ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)' if idx["pct"] is not None else "")
+        title = f"SET Index วันนี้ {close} | ข่าวหุ้นไทย และ {TOP_N} อันดับมูลค่าซื้อขาย"
+        desc = (f"ดัชนี SET ปิด {close}{chg_txt} วันที่ {thai_date(idx['date'])} "
+                f"พร้อม {TOP_N} อันดับหุ้นมูลค่าซื้อขายโดยประมาณ และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
     else:
-        # ไม่มีข้อมูลดัชนี: แสดงภาพรวมจากหุ้นที่ติดตามแทน เพื่อไม่ให้กรอบดำว่าง
-        fresh = fresh or top
         up = sum(1 for r in fresh if r["chg"] > 0)
         down = sum(1 for r in fresh if r["chg"] < 0)
         flat = len(fresh) - up - down
@@ -174,23 +279,51 @@ def render_page(top: list[dict], idx: dict | None, data_date: date, now: datetim
         pill = ""
         meta = (f"ภาพรวมหุ้นที่ติดตาม {len(fresh)} ตัว: ขึ้น {up} · ลง {down} · ไม่เปลี่ยน {flat} "
                 f"· ไม่มีข้อมูลดัชนี SET ในรอบนี้")
-        label = "ภาพรวมตลาดหลักทรัพย์แห่งประเทศไทย · ปิดตลาดวันที่"
+        label = "ตลาดหุ้นไทยวันนี้ · ปิดตลาดวันที่"
+        title = f"ตลาดหุ้นไทยวันนี้ | ข่าวหุ้นไทย และ {TOP_N} อันดับมูลค่าซื้อขาย"
+        desc = (f"สรุปตลาดหุ้นไทยวันที่ {thai_date(data_date)} พร้อม {TOP_N} อันดับหุ้นมูลค่าซื้อขายโดยประมาณ "
+                f"และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
+    title += f" | {SITE_NAME}"
+
+    news_nav, news_html, flat_news = render_news(news)
+
+    canon = ""
+    if base:
+        canon = (f'<link rel="canonical" href="{esc(base)}">\n'
+                 f'<meta property="og:url" content="{esc(base)}">')
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "WebSite", "name": SITE_NAME, "inLanguage": "th",
+             **({"url": base} if base else {})},
+            {"@type": "WebPage", "name": title, "description": desc, "inLanguage": "th",
+             "dateModified": now.isoformat(),
+             **({"url": base} if base else {})},
+        ],
+    }
+    if flat_news:
+        ld["@graph"].append({
+            "@type": "ItemList", "name": "หัวข้อข่าวหุ้นไทยล่าสุด",
+            "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": i["link"], "name": i["title"]}
+                                for n, i in enumerate(flat_news[:20])],
+        })
+    ld_json = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
+
     repl = {
-        "HERO_LABEL": label,
-        "INDEX_CLOSE": close,
-        "INDEX_PILL": pill,
-        "INDEX_META": meta,
-        "TOP_N": str(len(top)),
-        "ROWS": render_rows(top),
+        "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
+        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
+        "TOP_N": str(len(top)), "ROWS": render_rows(top),
+        "NEWS_NAV": news_nav, "NEWS": news_html,
         "DATA_DATE": thai_date(data_date),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
+        "UPDATED_ISO": now.isoformat(timespec="minutes"),
     }
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
     return tpl
 
 
-def build(rows: list[dict], idx: dict | None, now: datetime) -> str:
+def build(rows, idx, now, news=None, base="") -> str:
     if not rows:
         raise RuntimeError("ไม่มีข้อมูลหุ้นเลย")
     latest = max(r["date"] for r in rows)
@@ -198,20 +331,34 @@ def build(rows: list[dict], idx: dict | None, now: datetime) -> str:
     if len(fresh) < MIN_STOCKS:
         raise RuntimeError(f"มีข้อมูลวันที่ {latest} เพียง {len(fresh)} ตัว (ต้องการอย่างน้อย {MIN_STOCKS})")
     top = sorted(fresh, key=lambda r: r["value"], reverse=True)[:TOP_N]
-    return render_page(top, idx, latest, now, fresh)
+    return render_page(top, idx, latest, now, fresh, news or [], base)
 
 
 def main() -> int:
     now = datetime.now(TZ)
-    symbols = load_symbols()
+    base = site_url()
     try:
-        page = build(fetch_stocks(symbols), fetch_index(), now)
+        news = fetch_news()
+    except Exception as e:
+        print("คำเตือน: โหลดข่าวไม่ได้:", repr(e), file=sys.stderr)
+        news = []
+    try:
+        page = build(fetch_stocks(load_symbols()), fetch_index(), now, news, base)
     except Exception as e:
         print("ผิดพลาด:", e, file=sys.stderr)
         return 1
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
+    if base:
+        (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
+        (out / "sitemap.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f'  <url><loc>{esc(base)}</loc><lastmod>{now.date().isoformat()}</lastmod>'
+            '<changefreq>daily</changefreq></url>\n</urlset>\n', encoding="utf-8")
+    else:
+        print("คำเตือน: ไม่ทราบ URL เว็บ จึงไม่สร้าง canonical/sitemap (ตั้งค่า SITE_URL ได้)", file=sys.stderr)
     print("เขียน site/index.html เรียบร้อย")
     return 0
 
