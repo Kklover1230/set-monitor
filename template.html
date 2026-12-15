@@ -6,7 +6,8 @@
 <meta name="description" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="theme-color" content="#ffd400">
+<meta name="theme-color" content="#0b0d0c">
+<meta name="format-detection" content="telephone=no">
 {{CANONICAL}}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="th_TH">
@@ -17,164 +18,195 @@
 <meta name="twitter:title" content="{{TITLE}}">
 <meta name="twitter:description" content="{{DESC}}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Crect x='18' y='18' width='40' height='40' fill='%23ffd400'/%3E%3Crect x='42' y='42' width='40' height='40' fill='%230a8f4f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <script type="application/ld+json">{{JSONLD}}</script>
 <style>
-:root{--bg:#f1efdf;--card:#fbfaf1;--fg:#101010;--ink:#101010;--mute:#5b5b52;--line:#101010;--soft:#e3e0cc;--y:#ffd400;--g:#0a8f4f;--gd:#08773f;--on-g:#fff;--r:#c62828;--tint:#fdf0a6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1310;--card:#161b17;--fg:#f2f2ec;--ink:#f2f2ec;--mute:#a3a89f;--line:#d9dccf;--soft:#252b26;--y:#ffd400;--g:#2ee59d;--gd:#2ee59d;--on-g:#000;--r:#ff6b6b;--tint:#2a2500;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1310;--card:#161b17;--fg:#f2f2ec;--ink:#f2f2ec;--mute:#a3a89f;--line:#d9dccf;--soft:#252b26;--y:#ffd400;--g:#2ee59d;--gd:#2ee59d;--on-g:#000;--r:#ff6b6b;--tint:#2a2500;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Helvetica Neue","Noto Sans Thai",Tahoma,Arial,sans-serif}
+:root{--bg:#f6f5ee;--card:#fff;--fg:#121412;--ink:#121412;--mute:#5c5f58;--line:#121412;--rule:#dcdbd0;--soft:#ecebe2;--y:#ffd400;--g:#0a8f4f;--gd:#08773f;--on-g:#fff;--r:#c62828;--tint:#fff6c4;--hero:#0b0d0c;--r8:10px;
+--sans:"IBM Plex Sans Thai","Noto Sans Thai",-apple-system,"Helvetica Neue",Tahoma,Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d100e;--card:#151a17;--fg:#eef0ea;--ink:#eef0ea;--mute:#a1a79e;--line:#cfd3c8;--rule:#2a312c;--soft:#1d241f;--g:#2ee59d;--gd:#2ee59d;--on-g:#04140c;--r:#ff6b6b;--tint:#2a2500;--hero:#000;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d100e;--card:#151a17;--fg:#eef0ea;--ink:#eef0ea;--mute:#a1a79e;--line:#cfd3c8;--rule:#2a312c;--soft:#1d241f;--g:#2ee59d;--gd:#2ee59d;--on-g:#04140c;--r:#ff6b6b;--tint:#2a2500;--hero:#000;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--sans);overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
 a{color:inherit}
-.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:var(--y);color:#000;padding:8px 12px;z-index:10}
-.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-header{border-bottom:4px solid var(--y);padding:16px 0}
-header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.logo{font-weight:800;letter-spacing:.14em;font-size:20px;display:flex;align-items:center;gap:10px;text-decoration:none}
-.logo i{width:14px;height:14px;background:var(--y);display:inline-block;box-shadow:6px 6px 0 var(--g)}
-nav.main a{margin-left:6px;padding:4px 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
-nav.main a:hover{background:var(--y);color:#000}
-.hero{background:#000;color:#fff;margin:24px 0 0;padding:32px 24px;border-top:6px solid var(--y);border-bottom:6px solid var(--g)}
-.herogrid{display:grid;gap:24px;align-items:center}
-@media(min-width:800px){.herogrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.movers{border-left:1px solid #333;padding-left:28px}}
-.movers{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.mv ul{list-style:none;margin:8px 0 0;padding:0}
-.mv li{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:7px 0;border-bottom:1px solid #2a2a2a;font-size:14px}
+img,svg{max-width:100%}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:var(--y);color:#000;padding:8px 12px;z-index:30}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+
+/* ส่วนหัว */
+header.site{position:sticky;top:0;z-index:20;background:var(--hero);color:#fff;border-bottom:4px solid var(--y);padding-top:env(safe-area-inset-top,0px)}
+header.site .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
+.logo{font-weight:700;letter-spacing:.12em;font-size:17px;display:flex;align-items:center;gap:10px;text-decoration:none;white-space:nowrap;flex:none}
+.logo i{width:13px;height:13px;background:var(--y);display:inline-block;box-shadow:5px 5px 0 #2ee59d}
+nav.main{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+nav.main::-webkit-scrollbar{display:none}
+nav.main a{flex:none;padding:8px 12px;font-size:14px;font-weight:500;text-decoration:none;color:#d6d8d2;border-radius:6px}
+nav.main a:hover{background:#1f2420;color:#fff}
+
+/* ฮีโร่ */
+.hero{background:var(--hero);color:#fff;border-bottom:6px solid var(--g)}
+.hero .wrap{display:grid;gap:28px;padding-top:36px;padding-bottom:36px}
+@media(min-width:860px){.hero .wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}}
+.hero h1{margin:0 0 4px;font-size:clamp(20px,2.4vw,26px);font-weight:600;line-height:1.3;color:#fff}
+.big{font-size:clamp(52px,11vw,96px);font-weight:600;line-height:1;margin:10px 0 14px;color:#fff;letter-spacing:-.02em}
+.pill{display:inline-block;padding:5px 14px;font-size:18px;font-weight:600;border-radius:999px}
+.pill.up{background:#2ee59d;color:#04140c}.pill.down{background:#ff6b6b;color:#1c0505}
+.asof{color:#b9bdb5;font-size:14px;margin-top:14px;max-width:60ch}
+.movers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mv{background:#151916;border:1px solid #262c27;border-radius:var(--r8);padding:14px 16px}
+.mv .label{color:#b9bdb5}
+.mv ul{list-style:none;margin:6px 0 0;padding:0}
+.mv li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid #262c27;font-size:14px}
+.mv li span:nth-child(2){color:#b9bdb5;grid-row:2;font-size:13px}
+.mv li span:nth-child(3){grid-row:1/3;grid-column:2;align-self:center}
 .mv li:last-child{border-bottom:0}
-.mvu{color:#2ee59d;font-weight:700}.mvd{color:#ff6b6b;font-weight:700}
+.mvu{color:#2ee59d;font-weight:600}.mvd{color:#ff6b6b;font-weight:600}
 .mvu::before{content:"▲ "}.mvd::before{content:"▼ "}
-.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-h1.label{margin:0;font-weight:400}
-.hero .label{color:#bbb}
-.big{font-size:clamp(44px,12vw,88px);font-weight:700;line-height:1;margin:8px 0;color:#fff}
-.pill{display:inline-block;padding:4px 12px;font-size:18px;font-weight:700}
-.pill.up{background:#2ee59d;color:#000}.pill.down{background:#ff6b6b;color:#000}
-.asof{color:#bbb;font-size:13px;margin-top:12px}
-section{padding:36px 0;border-bottom:1px solid var(--line)}
-h2{margin:0 0 16px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
-h2::before{content:"";width:12px;height:12px;background:var(--y);box-shadow:5px 5px 0 var(--g);margin-right:4px}
-.scroll{overflow-x:auto}
+
+/* ทั่วไป */
+.label{font-size:13px;font-weight:500;color:var(--mute)}
+section{padding:44px 0 8px}
+h2{margin:0 0 18px;font-size:clamp(22px,2.6vw,28px);font-weight:700;line-height:1.3;display:flex;align-items:center;gap:12px}
+h2::before{content:"";flex:none;width:12px;height:12px;background:var(--y);box-shadow:5px 5px 0 var(--g)}
+h3{line-height:1.35}
+.lede{color:var(--mute);margin:-8px 0 20px;max-width:70ch}
+.card{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--y);border-radius:var(--r8);padding:18px 18px 14px;min-width:0}
+.card.g{border-top-color:var(--g)}
+.card>h2,.card>h3{margin-top:0}
+.card h2{font-size:20px}
+.cols2{display:grid;gap:20px}
+@media(min-width:900px){.cols2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.note{color:var(--mute);font-size:13px;margin:12px 0 0}
+
+/* ตาราง */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--soft);white-space:nowrap}
-thead th{border-bottom:2px solid var(--line);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
-tbody th{font-size:15px;letter-spacing:0;text-transform:none;color:var(--fg)}
+caption{text-align:left;padding:0 0 10px;font-size:13px;color:var(--mute)}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--soft);white-space:nowrap}
+thead th{border-bottom:2px solid var(--line);font-size:13px;font-weight:600;color:var(--mute)}
+tbody th{font-weight:600;color:var(--fg)}
 td.r,th.r{text-align:right}
-tr:hover td,tr:hover th{background:var(--tint)}
-.sym{font-weight:700}
+tbody tr:hover>*{background:var(--tint)}
+.sym{font-weight:600}
 .u{color:var(--g);font-weight:600}.d{color:var(--r);font-weight:600}
 .u::before{content:"▲ "}.d::before{content:"▼ "}
-.note{color:var(--mute);font-size:13px;margin-top:12px}
-.cols2{display:grid;gap:24px}
-@media(min-width:900px){.cols2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
-.card{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--y);padding:16px 16px 12px;min-width:0}
-.card.g{border-top-color:var(--g)}
-.card h2{margin-top:0}
-.vbar{height:4px;margin:4px 0 0 auto}
-.breadth{margin-top:20px;padding-top:14px;border-top:1px solid var(--soft)}
-.bbar{display:flex;height:12px;margin:8px 0;background:var(--soft)}
-.bnums{display:flex;justify-content:space-between;font-size:14px}
-.menubar{display:flex;flex-wrap:wrap;gap:1px;margin:0 0 24px;background:var(--line);border:1px solid var(--line);border-top:3px solid var(--g);border-radius:4px;overflow:hidden}
-.menubar a{flex:1 1 calc(50% - 1px);display:flex;align-items:center;justify-content:center;text-align:center;min-height:62px;padding:12px 10px;background:var(--card);font-size:15px;font-weight:700;line-height:1.35;text-decoration:none;transition:background .15s,color .15s}
-.menubar a:hover{background:var(--g);color:var(--on-g)}
-.menubar a[aria-current]{background:var(--ink);color:var(--card);box-shadow:inset 0 -4px 0 var(--y)}
-@media(min-width:640px){.menubar a{flex-basis:calc(33.333% - 1px)}}
-@media(min-width:960px){.menubar{flex-wrap:nowrap}.menubar a{flex:1 1 0;min-width:0}.menubar.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5}}
-.num{font:700 11px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--ink);color:var(--card);padding:5px 7px;border-radius:999px;flex:none}
-.newsgrid{display:grid;grid-template-columns:1fr;gap:20px}
-@media(min-width:640px){.newsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:960px){.newsgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.newscat{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--g);border-radius:4px;padding:0 16px 4px;min-width:0}
-.newscat h3{margin:0 -16px 4px;padding:14px 16px;font-size:18px;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-.cnt{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
-ul.news{list-style:none;margin:0;padding:0}
-ul.news li{padding:10px 0;border-bottom:1px solid var(--soft)}
-ul.news a{font-weight:600;text-decoration:none;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-ul.news a:hover,ol.archive a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:2px}
-.meta{display:block;color:var(--mute);font-size:12px;margin-top:2px}
-.more{display:block;margin:2px -16px 0;padding:12px 16px;font-weight:700;font-size:14px;color:var(--g);text-decoration:none;border-top:1px solid var(--line)}
-.more:hover{background:var(--soft)}
-.pagehead{padding:28px 0 8px}
-.pagehead h1{margin:8px 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.25}
-.crumb{font-size:13px;color:var(--mute)}.crumb a{color:var(--fg)}
-.titlebar{display:inline-block;padding-bottom:6px;border-bottom:3px solid var(--y)}
-ol.archive{list-style:none;margin:0;padding:0}
-ol.archive li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--soft)}
-ol.archive .idx{color:var(--mute);font-size:14px;padding-top:2px}
-ol.archive a{font-weight:700;text-decoration:none;line-height:1.45;font-size:17px}
+.vbar{height:4px;margin:5px 0 0 auto;border-radius:2px}
+.breadth{margin-top:20px;padding-top:16px;border-top:1px solid var(--soft)}
+.bbar{display:flex;height:12px;margin:10px 0 8px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bnums{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+
+/* สรุปตลาด */
+.sum h2{margin-bottom:18px}
 .sumgrid{align-items:stretch}
-.sumtxt{padding:20px 22px 12px}
-.sum p{max-width:72ch;margin:0 0 12px}
-.sumtxt p:last-child{margin-bottom:8px}
-.sumstat{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
-.kbig{font-size:clamp(30px,5vw,40px);font-weight:700;line-height:1.1}
+.sumtxt{padding:22px 24px 14px;font-size:16.5px}
+.sumtxt p{max-width:72ch;margin:0 0 14px}
+.sumtxt p:first-child{font-size:18px;font-weight:500}
+.sumstat{display:flex;flex-direction:column;gap:14px;padding:20px}
+.kbig{font-size:clamp(32px,5vw,42px);font-weight:600;line-height:1.1}
 .kchg{font-size:16px;margin-top:2px}
-.kmid{font-size:22px;font-weight:700}.kmid small{font-size:13px;font-weight:400;color:var(--mute)}
-.krow{padding-top:12px;border-top:1px solid var(--soft)}
+.kmid{font-size:22px;font-weight:600}.kmid small{font-size:13px;font-weight:400;color:var(--mute);font-family:var(--sans)}
+.krow{padding-top:14px;border-top:1px solid var(--soft)}
 .rng{position:relative;height:8px;margin:12px 0 8px;background:linear-gradient(90deg,var(--r),var(--y),var(--g));border-radius:4px}
 .rng i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;background:var(--ink);border-radius:2px}
-.sum h2{margin-bottom:14px}
-.calc .card h3{margin:0 0 12px;font-size:16px}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
-.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
-.fld label{font-size:13px;font-weight:600}
-.fld input,.fld select{width:100%;flex:none}
-.two{display:grid;grid-template-columns:1fr 84px;gap:8px}
-.hint{min-height:1.4em;margin:12px 0 0;font-size:13px;color:var(--mute)}
-.adv{margin-top:10px;border-top:1px solid var(--soft);padding-top:10px}
-.adv summary{cursor:pointer;font-size:14px;font-weight:600}
+
+/* เครื่องคิดเลข */
+.calc .card h3{margin:0 0 12px;font-size:18px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld label{font-size:14px;font-weight:600}
+input,select{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--rule);border-radius:8px;padding:11px 12px;font:inherit;font-size:16px;min-height:46px}
+input:focus,select:focus{outline:3px solid var(--y);outline-offset:0;border-color:var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:8px}
+.hint{min-height:1.4em;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.adv{margin-top:12px;border-top:1px solid var(--soft);padding-top:12px}
+.adv summary{cursor:pointer;font-size:15px;font-weight:600;min-height:32px}
 .adv .fgrid{margin-top:12px}
-.rbig{font-size:clamp(28px,6vw,40px);font-weight:700;line-height:1.1;margin:2px 0}
-.rsub{margin:0 0 12px;font-size:15px}
+.rbig{font-size:clamp(30px,6vw,42px);font-weight:600;line-height:1.1;margin:2px 0}
+.rsub{margin:0 0 12px;font-size:16px}
 .res{margin:0}
-.res div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:15px}
+.res div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--soft);font-size:15px}
 .res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;text-align:right}
-.footnav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px}
+
+/* ข่าว */
+.menubar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding-bottom:2px}
+.menubar::-webkit-scrollbar{display:none}
+.menubar a{flex:none;display:flex;align-items:center;min-height:44px;padding:8px 16px;background:var(--card);border:1px solid var(--rule);border-radius:999px;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+.menubar a:hover{border-color:var(--g);color:var(--g)}
+.menubar a[aria-current]{background:var(--ink);color:var(--card);border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--y)}
+.menubar.sticky{position:sticky;top:64px;z-index:5;background:var(--bg);padding:8px 0}
+.num{font:600 11px/1 var(--mono);background:var(--ink);color:var(--card);padding:5px 7px;border-radius:999px;flex:none}
+.newsgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:640px){.newsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:980px){.newsgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.newscat{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--g);border-radius:var(--r8);padding:0 16px 4px;min-width:0;display:flex;flex-direction:column}
+.newscat.c2{border-top-color:var(--y)}
+.newscat h3{margin:0 -16px 4px;padding:14px 16px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--soft)}
+ul.news{list-style:none;margin:0;padding:0;flex:1}
+ul.news li{padding:11px 0;border-bottom:1px solid var(--soft)}
+ul.news li:last-child{border-bottom:0}
+ul.news a{font-weight:500;text-decoration:none;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ul.news a:hover,ol.archive a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:2px;text-underline-offset:3px}
+.meta{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.more{display:flex;align-items:center;min-height:44px;margin:0 -16px;padding:10px 16px;font-weight:600;font-size:14px;color:var(--gd);text-decoration:none;border-top:1px solid var(--soft)}
+.more::after{content:"→";margin-left:6px}
+.more:hover{background:var(--soft)}
+.pagehead{padding:30px 0 10px}
+.pagehead h1{margin:8px 0 6px;font-size:clamp(28px,5vw,40px);line-height:1.2}
+.crumb{font-size:14px;color:var(--mute);margin:0}.crumb a{color:var(--fg)}
+.titlebar{display:inline-block;padding-bottom:6px;border-bottom:4px solid var(--y)}
+ol.archive{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--rule);border-radius:var(--r8)}
+ol.archive li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:16px 18px;border-bottom:1px solid var(--soft)}
+ol.archive li:last-child{border-bottom:0}
+ol.archive .idx{color:var(--mute);font-size:14px;padding-top:3px}
+ol.archive a{font-weight:600;text-decoration:none;line-height:1.5;font-size:17px}
+
+/* คู่มือและคำถามที่พบบ่อย */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.cols>div{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--g);border-radius:var(--r8);padding:16px 18px}
+.cols>div:nth-child(even){border-left-color:var(--y)}
+.cols h3{margin:0 0 6px;font-size:17px}
+.cols p{margin:0;color:var(--mute);font-size:15px}
+
+/* ส่วนท้าย */
+footer{margin-top:48px;padding:32px 0 48px;color:var(--mute);font-size:13px;border-top:1px solid var(--rule)}
+.footnav{display:flex;flex-wrap:wrap;gap:10px 20px;margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--rule);font-size:14px}
 .footnav a{color:var(--fg);text-decoration:none}
 .footnav a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:2px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
-.cols div{border-top:2px solid var(--g);padding-top:10px}
-.cols h3{margin:0 0 6px;font-size:16px}
-.cols p{margin:0;color:var(--mute);font-size:14px}
-footer{padding:28px 0 40px;color:var(--mute);font-size:12px}
-button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:3px}
-#totop{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--y);color:#000;border:2px solid var(--line);border-radius:0;box-shadow:4px 4px 0 var(--g);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;border-radius:6px;min-height:36px}
+#totop{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--y);color:#000;border:2px solid #000;border-radius:10px;box-shadow:4px 4px 0 var(--g);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
 #totop.show{opacity:1;visibility:visible;transform:none}
-#totop:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--g)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#totop{transition:none}}
-@media print{#totop{display:none}}
-:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-/* ส่วนข่าว: โทนสงบ (ใช้กับหน้าแรกส่วน #news และหน้ารวมข่าว) */
-#news,.calm{--card:#fcfcf8;--ink:#16211c;--line:#d3d6cb;--soft:#e8e9e0;--y:#d9a91f;--g:#12724f;--gd:#12724f;--on-g:#fff;--mute:#5d655f;--fg:#16211c;color:var(--fg)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #news,:root:not([data-theme="light"]) .calm{--card:#151d19;--ink:#e9ece6;--line:#2b3730;--soft:#202a25;--y:#e0b53a;--g:#3ccf91;--gd:#3ccf91;--on-g:#06231a;--mute:#9aa49c;--fg:#e9ece6}}
-:root[data-theme="dark"] #news,:root[data-theme="dark"] .calm{--card:#151d19;--ink:#e9ece6;--line:#2b3730;--soft:#202a25;--y:#e0b53a;--g:#3ccf91;--gd:#3ccf91;--on-g:#06231a;--mute:#9aa49c;--fg:#e9ece6}
-#news h2::before,.calm h2::before{width:4px;height:18px;box-shadow:none;border-radius:2px;margin-right:0}
-#news h2,.calm h2{letter-spacing:.1em}
-
+@media print{#totop,header.site nav{display:none}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:10px 6px}.movers{grid-template-columns:minmax(0,1fr)}}
+/* หน้ารวมข่าวใช้โทนสงบ */
+.calm h2::before{width:4px;height:20px;box-shadow:none;border-radius:2px}
 </style>
 </head>
 <body>
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
-<header><div class="wrap">
-<a class="logo" href="#market" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="#market">ตลาด</a><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#indices">ดัชนี</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
+<header class="site"><div class="wrap">
+<a class="logo" href="./" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
+<nav class="main" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
 </div></header>
 
-<main class="wrap" id="content">
-<div class="hero" id="market">
-<div class="herogrid">
+<div class="hero" id="market"><div class="wrap">
 <div>
-<h1 class="label">{{HERO_LABEL}}</h1>
+<h1>{{HERO_LABEL}}</h1>
 <div class="big mono">{{INDEX_CLOSE}}</div>
 {{INDEX_PILL}}
-<div class="asof">{{INDEX_META}}</div>
+<p class="asof">{{INDEX_META}}</p>
 </div>
 <aside class="movers" aria-label="หุ้นขึ้นสูงสุดและลงมากสุด">
 {{MOVERS}}
 </aside>
-</div>
-</div>
+</div></div>
 
+<main class="wrap" id="content">
 <section id="summary" aria-labelledby="summary-h" class="sum">
 {{SUMMARY}}
 </section>
@@ -182,9 +214,9 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 <section id="stocks" aria-labelledby="stocks-h">
 <div class="cols2">
 <div class="card">
-<h2 id="stocks-h">{{TOP_N}} อันดับตามมูลค่าซื้อขายโดยประมาณ</h2>
+<h2 id="stocks-h">{{TOP_N}} อันดับหุ้นมูลค่าซื้อขายสูงสุด</h2>
 <div class="scroll"><table>
-<caption class="label" style="text-align:left;padding-bottom:8px">หุ้นที่มีมูลค่าซื้อขายสูงสุด ข้อมูลปิดตลาดวันที่ {{DATA_DATE}}</caption>
+<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด ข้อมูลปิดตลาดวันที่ {{DATA_DATE}}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>
 <tbody>
 {{ROWS}}
@@ -194,7 +226,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 <div class="card g" id="indices">
 <h2 id="indices-h">ดัชนีตลาดหลักทรัพย์</h2>
 <div class="scroll"><table>
-<caption class="label" style="text-align:left;padding-bottom:8px">ดัชนีหลักของตลาดหุ้นไทย ข้อมูลปิดตลาด</caption>
+<caption>ดัชนีหลักของตลาดหุ้นไทย ข้อมูลปิดตลาด</caption>
 <thead><tr><th scope="col">ดัชนี</th><th scope="col" class="r">ล่าสุด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th></tr></thead>
 <tbody>
 {{INDEX_ROWS}}
@@ -203,11 +235,12 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 {{BREADTH}}
 </div>
 </div>
-<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance</p>
+<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
 
 <section id="calculator" aria-labelledby="calc-h">
 <h2 id="calc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h2>
+<p class="lede">คำนวณกำไรขาดทุนสุทธิหลังค่าคอมมิชชัน VAT และภาษีเงินปันผล พร้อมผลตอบแทนต่อปีและราคาเสมอทุน</p>
 <div class="cols2 calc">
 <form class="card" id="calc" autocomplete="off">
 <div class="fgrid">
@@ -230,7 +263,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 </form>
 <div class="card g" id="result" aria-live="polite"><h3>ผลการคำนวณ</h3><p class="note">กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที</p></div>
 </div>
-<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง ตรวจสอบกับโบรกเกอร์ก่อนตัดสินใจ รายการหุ้นและราคาปิดล่าสุดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม (ข้อมูลวันที่ {{DATA_DATE}})</p>
+<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง รายการหุ้นและราคาปิดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม (ข้อมูลวันที่ {{DATA_DATE}})</p>
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
 </section>
 
@@ -242,7 +275,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 </section>
 
 <section id="guide" aria-labelledby="guide-h">
-<h2 id="guide-h">ตลาดหุ้นไทยทำงานอย่างไร · คำถามที่พบบ่อย</h2>
+<h2 id="guide-h">คู่มือตลาดหุ้นไทย: คำถามที่พบบ่อย</h2>
 <div class="cols">
 {{FAQ}}
 </div>
@@ -251,8 +284,8 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 
 <footer><div class="wrap">
 {{FOOTER_NAV}}
-<p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ
-<button id="theme" type="button" style="margin-left:12px">สลับธีม</button></p>
+<p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ · เว็บไซต์อิสระ ไม่เกี่ยวข้องกับตลาดหลักทรัพย์แห่งประเทศไทย</p>
+<p><button id="theme" type="button">สลับธีม</button></p>
 </div></footer>
 <script>
 (function(){
@@ -272,7 +305,7 @@ var $=function(i){return document.getElementById(i)};
 var dl=$("c-symlist");Object.keys(P).forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o)});
 function n(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
 function f(x){return x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function sg(x){return x>0?"+":(x<0?"\u2212":"")}
+function sg(x){return x>0?"+":(x<0?"−":"")}
 function pc(x){return sg(x)+Math.abs(x*100).toFixed(2)+"%"}
 var auto=false;
 function sym(){
@@ -303,7 +336,7 @@ if(r.ann!==null)l.appendChild(row("ผลตอบแทนเฉลี่ยต
 l.appendChild(row("ราคาเสมอทุน",f(r.breakEven)+" บาท/หุ้น"));
 box.appendChild(l);
 }
-$("c-sym").addEventListener("input",function(){auto=auto&&true;sym();draw()});
+$("c-sym").addEventListener("input",function(){sym();draw()});
 $("c-sell").addEventListener("input",function(){auto=false});
 form.addEventListener("input",draw);
 form.addEventListener("submit",function(e){e.preventDefault()});
