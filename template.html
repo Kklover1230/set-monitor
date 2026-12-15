@@ -396,6 +396,32 @@ footer .footnav a{color:#E6F4F1;text-decoration:none;font-size:14px;line-height:
 footer .footnav a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .fmeta{margin:0;color:#8FB0AA;font-size:12.5px;line-height:1.7}
 footer .fmeta a{color:#A3FAEF}
+/* สถานะตลาด */
+.mstat{display:inline-flex;width:fit-content;align-self:flex-start;justify-self:start;align-items:center;gap:8px;margin:0 0 10px;padding:4px 12px 4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mute)}
+.mstat i{width:8px;height:8px;border-radius:50%;background:var(--outline);flex:none}
+.mstat.open{background:var(--gc);color:var(--on-gc)}.mstat.open i{background:var(--g);box-shadow:0 0 0 0 color-mix(in srgb,var(--g) 60%,transparent);animation:mpulse 1.8s infinite}
+.mstat.pre,.mstat.brk{background:color-mix(in srgb,var(--a) 16%,var(--card));color:var(--a)}.mstat.pre i,.mstat.brk i{background:var(--a)}
+@keyframes mpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--g) 60%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* ตัวเลขกะพริบเมื่อเปลี่ยน */
+.fl-up,.fl-dn{border-radius:6px;animation:flup 1.6s ease-out}.fl-dn{animation-name:fldn}
+@keyframes flup{0%{background:color-mix(in srgb,var(--g) 38%,transparent)}100%{background:transparent}}
+@keyframes fldn{0%{background:color-mix(in srgb,var(--r) 38%,transparent)}100%{background:transparent}}
+/* Heatmap */
+:root{--heat0:#6B7775;--heatu:#047857;--heatd:#B91C1C}
+:root[data-theme="dark"]{--heat0:#3A4442;--heatu:#059669;--heatd:#DC2626}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--heat0:#3A4442;--heatu:#059669;--heatd:#DC2626}}
+#heatmap{margin-top:24px}
+.heat{position:relative;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:var(--soft)}
+.ht{position:absolute;box-sizing:border-box;border:1.5px solid var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-decoration:none;overflow:hidden;line-height:1.15;text-align:center;transition:filter var(--ease)}
+.ht:hover,.ht:focus-visible{filter:brightness(1.15);z-index:1;outline:2px solid var(--fg);outline-offset:-2px}
+.ht b{font-size:13px;font-weight:700;letter-spacing:.01em}.ht span{font-size:11px;opacity:.92}
+.ht.xl b{font-size:22px}.ht.xl span{font-size:15px}.ht.l b{font-size:16px}.ht.l span{font-size:12px}
+.ht.s b{font-size:10px}.ht.s span,.ht.xs b,.ht.xs span{display:none}
+.heat.hm{display:none;aspect-ratio:1/1}
+.hlegend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--mute)}
+.hlegend i{width:70px;height:8px;border-radius:4px}.hlegend i.d{background:linear-gradient(90deg,var(--heatd),var(--heat0))}.hlegend i.u{background:linear-gradient(90deg,var(--heat0),var(--heatu))}
+@media (max-width:860px){.heat.hd{display:none}.heat.hm{display:block}.ht.xl b{font-size:18px}.ht.xl span{font-size:13px}.ht.l b{font-size:14px}.ht.m b{font-size:11px}.ht.m span{font-size:10px}.ht.s b{font-size:9px}}
+@media (prefers-reduced-motion:reduce){.mstat.open i,.fl-up,.fl-dn{animation:none}}
 </style>
 </head>
 <body>
@@ -420,13 +446,14 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </script>
 <div class="hero" id="market"><div class="wrap">
 <article class="pulse">
-<div class="ptop"><h1>{{HERO_LABEL}}</h1>{{INDEX_PILL}}</div>
-<div class="big mono">{{INDEX_CLOSE}}</div>
-{{INDEX_CHART}}
-{{INDEX_RANGE}}
-<p class="asof">{{INDEX_META}}</p>
+<div class="mstat" id="mstat" data-date="{{LIVE_DATE}}" data-v="{{LIVE_V}}" role="status" aria-live="polite"><i></i><span>สถานะตลาด</span></div>
+<div class="ptop"><h1 id="lv-label">{{HERO_LABEL}}</h1><span id="lv-pill">{{INDEX_PILL}}</span></div>
+<div class="big mono" id="lv-close">{{INDEX_CLOSE}}</div>
+<div id="lv-chart">{{INDEX_CHART}}</div>
+<div id="lv-range">{{INDEX_RANGE}}</div>
+<p class="asof" id="lv-meta">{{INDEX_META}}</p>
 </article>
-<aside class="movers" aria-label="หุ้นขึ้นสูงสุดและลงมากสุด">
+<aside class="movers" id="lv-movers" aria-label="หุ้นขึ้นสูงสุดและลงมากสุด">
 {{MOVERS}}
 </aside>
 </div></div>
@@ -442,9 +469,9 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <div class="card">
 <h2 id="stocks-h">{{TOP_N}} อันดับหุ้นมูลค่าซื้อขายสูงสุด</h2>
 <div class="scroll"><table class="top">
-<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด {{BOARD_NOTE}}</caption>
+<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด <span class="lv-note">{{BOARD_NOTE}}</span></caption>
 <thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคา</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>
-<tbody>
+<tbody id="lv-rows">
 {{ROWS}}
 </tbody>
 </table></div>
@@ -452,16 +479,23 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <div class="card g" id="indices">
 <h2 id="indices-h">ดัชนีตลาดหลักทรัพย์</h2>
 <div class="scroll"><table class="idxt">
-<caption>ดัชนีหลักของตลาดหุ้นไทย {{BOARD_NOTE}}</caption>
+<caption>ดัชนีหลักของตลาดหุ้นไทย <span class="lv-note">{{BOARD_NOTE}}</span></caption>
 <thead><tr><th scope="col">ดัชนี</th><th scope="col" class="r">ล่าสุด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th></tr></thead>
-<tbody>
+<tbody id="lv-idx">
 {{INDEX_ROWS}}
 </tbody>
 </table></div>
-{{BREADTH}}
+<div id="lv-breadth">{{BREADTH}}</div>
 </div>
 </div>
-<p class="note">{{BOARD_NOTE}} ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
+<p class="note"><span class="lv-note">{{BOARD_NOTE}}</span> ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
+</section>
+
+<section id="heatmap" aria-labelledby="heat-h">
+<div class="card">
+<h2 id="heat-h">Heatmap หุ้นมูลค่าซื้อขายสูงสุด</h2>
+<div id="lv-heat">{{HEAT}}</div>
+</div>
 </section>
 
 {{ARTICLES}}
@@ -745,6 +779,43 @@ var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").match
 window.scrollTo({top:0,behavior:calm?"auto":"smooth"});
 var a=document.querySelector(".skip");if(a){a.focus({preventScroll:true});a.blur()}
 });
+})();
+</script>
+<script>
+/* สถานะตลาด + อัปเดตตัวเลขอัตโนมัติจาก live.json */
+(function(){
+var st=document.getElementById("mstat");if(!st)return;
+function bkk(){var p={};new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"short",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});return{wd:p.weekday,date:p.year+"-"+p.month+"-"+p.day,m:(+p.hour)*60+(+p.minute)}}
+function status(){var n=bkk(),m=n.m,c="",t;
+ if(n.wd==="Sat"||n.wd==="Sun")t="ตลาดปิด (วันหยุด)";
+ else if(m<595)t="ยังไม่เปิด · เปิด 10:00 น.";
+ else if(m<600){c="pre";t="ช่วงก่อนเปิดตลาด"}
+ else if(m>=640&&st.dataset.date&&st.dataset.date!==n.date)t="ตลาดปิดทำการวันนี้";
+ else if(m<750){c="open";t="ตลาดเปิด · ปิดพักเที่ยง 12:30 น."}
+ else if(m<870){c="brk";t="พักเที่ยง · เปิดอีกครั้ง 14:30 น."}
+ else if(m<990){c="open";t="ตลาดเปิด · ปิด 16:30 น."}
+ else if(m<1000){c="pre";t="ช่วงปิดตลาด"}
+ else t="ตลาดปิดแล้ววันนี้";
+ st.className="mstat"+(c?" "+c:"");st.querySelector("span").textContent=t;return c}
+status();setInterval(status,30000);
+if(!window.fetch||!document.querySelector)return;
+var box={label:"lv-label",pill:"lv-pill",close:"lv-close",chart:"lv-chart",range:"lv-range",meta:"lv-meta",movers:"lv-movers",rows:"lv-rows",idx:"lv-idx",breadth:"lv-breadth",heat:"lv-heat"};
+var key={label:"hero_label",pill:"index_pill",close:"index_close",chart:"index_chart",range:"index_range",meta:"index_meta",movers:"movers",rows:"rows",idx:"index_rows",breadth:"breadth",heat:"heat"};
+var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function num(el){return parseFloat(el.getAttribute("data-v")||String(el.textContent).replace(/[^0-9.\-]/g,""))}
+function snap(){var o={};document.querySelectorAll("[data-k]").forEach(function(e){o[e.getAttribute("data-k")]=num(e)});return o}
+function flash(el,up){if(calm)return;el.classList.remove("fl-up","fl-dn");void el.offsetWidth;el.classList.add(up?"fl-up":"fl-dn");setTimeout(function(){el.classList.remove("fl-up","fl-dn")},1700)}
+function apply(d){var old=snap(),oc=num(document.getElementById("lv-close"));
+ Object.keys(box).forEach(function(b){var el=document.getElementById(box[b]),v=d[key[b]];if(el&&typeof v==="string"&&el.innerHTML!==v)el.innerHTML=v});
+ document.querySelectorAll(".lv-note").forEach(function(e){if(d.board_note)e.innerHTML=d.board_note});
+ var ce=document.getElementById("lv-close"),nc=num(ce);if(isFinite(oc)&&isFinite(nc)&&oc!==nc)flash(ce,nc>oc);
+ document.querySelectorAll("[data-k]").forEach(function(e){var k=e.getAttribute("data-k"),a=old[k],b=num(e);if(a!==undefined&&isFinite(a)&&isFinite(b)&&a!==b)flash(e.closest("tr")?e.parentNode:e,b>a)});
+ st.dataset.date=d.date||st.dataset.date;st.dataset.v=d.v;status()}
+var busy=false;
+function poll(){if(busy||document.hidden)return;busy=true;
+ fetch("live.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v&&d.v!==st.dataset.v)apply(d)}).catch(function(){}).then(function(){busy=false})}
+setInterval(poll,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
+setTimeout(poll,4000);
 })();
 </script>
 </body>

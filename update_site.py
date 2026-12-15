@@ -1156,7 +1156,7 @@ def render_rows(top: list[dict]) -> str:
         out.append(
             f'<tr><td class="mono">{i + 1}</td>'
             f'<th scope="row" class="sym mono">{esc(r["symbol"])}</th>'
-            f'<td class="r mono">{r["close"]:,.2f}</td>'
+            f'<td class="r mono" data-k="p:{esc(r["symbol"])}" data-v="{r["close"]:.4f}">{r["close"]:,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%'
             f'<span class="sub">{sign(r["chg"])}{abs(r["chg"]):,.2f}</span></td>'
@@ -1178,7 +1178,7 @@ def render_index_rows(indices: list[dict]) -> str:
             chg = f'{sign(i["chg"])}{abs(i["chg"]):,.2f}'
             pct = f'{sign(i["pct"])}{abs(i["pct"]):.2f}%'
         out.append(f'<tr><th scope="row" class="sym">{esc(i["label"])}</th>'
-                   f'<td class="r mono">{i["close"]:,.2f}</td>'
+                   f'<td class="r mono" data-k="i:{esc(i["label"])}" data-v="{i["close"]:.4f}">{i["close"]:,.2f}</td>'
                    f'<td class="r mono {c}">{chg}</td><td class="r mono {c}">{pct}</td></tr>')
     return "\n".join(out)
 
@@ -1192,7 +1192,7 @@ def render_movers(fresh: list[dict], tag: str = "SET100") -> str:
     def col(title: str, rows: list[dict], c: str) -> str:
         lis = "".join(
             f'<li><span class="sym mono">{esc(r["symbol"])}</span>'
-            f'<span class="mono">{r["close"]:,.2f}</span>'
+            f'<span class="mono" data-k="m:{esc(r["symbol"])}" data-v="{r["close"]:.4f}">{r["close"]:,.2f}</span>'
             f'<span class="mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f} ({sign(r["pct"])}{abs(r["pct"]):.2f}%)</span></li>'
             for r in rows
         ) or '<li><span>—</span></li>'
@@ -1354,6 +1354,86 @@ def render_spark(idx: dict | None) -> str:
             f'</figure>')
 
 
+# ---- Heatmap: หุ้นมูลค่าซื้อขายสูงสุด ขนาดตามมูลค่า สีตาม %
+HEAT_N = 40
+
+
+def squarify(values: list[float], x: float, y: float, w: float, h: float) -> list[tuple[float, float, float, float]]:
+    """จัดกล่องแบบ squarified treemap คืนค่า (x, y, w, h) ตามลำดับของ values (เรียงจากมากไปน้อยแล้ว)"""
+    out = []
+    total = sum(values) or 1
+    areas = [v * w * h / total for v in values]
+
+    def worst(row, side):
+        t = sum(row)
+        return max(max(side * side * r / (t * t), (t * t) / (side * side * r)) for r in row)
+
+    i = 0
+    while i < len(areas):
+        side = min(w, h)
+        row = [areas[i]]
+        i += 1
+        while i < len(areas) and worst(row + [areas[i]], side) <= worst(row, side):
+            row.append(areas[i])
+            i += 1
+        t = sum(row)
+        if w >= h:  # วางเป็นคอลัมน์ด้านซ้าย
+            cw = t / h if h else 0
+            cy = y
+            for a in row:
+                ch = a / cw if cw else 0
+                out.append((x, cy, cw, ch))
+                cy += ch
+            x, w = x + cw, w - cw
+        else:  # วางเป็นแถวด้านบน
+            rh = t / w if w else 0
+            cx = x
+            for a in row:
+                rw = a / rh if rh else 0
+                out.append((cx, y, rw, rh))
+                cx += rw
+            y, h = y + rh, h - rh
+    return out
+
+
+def heat_color(pct: float) -> str:
+    """เขียวเมื่อบวก แดงเมื่อลบ เข้มขึ้นตามขนาด % (เต็มที่ ±5%)"""
+    if abs(pct) < 0.005:
+        return "var(--heat0)"
+    t = min(abs(pct) / 5, 1.0)
+    return f"color-mix(in srgb,var({'--heatu' if pct > 0 else '--heatd'}) {30 + round(t * 70)}%,var(--heat0))"
+
+
+def render_heat(rows: list[dict], note: str) -> str:
+    top = sorted((r for r in rows if r["value"] > 0), key=lambda r: r["value"], reverse=True)[:HEAT_N]
+    if len(top) < 6:
+        return ""
+
+    def board(items, cw, ch, px, cls):
+        # cw x ch คือสัดส่วนกล่อง, px คือความกว้างจริงโดยประมาณ (พิกเซลต่อ 1 หน่วย) ใช้เลือกขนาดตัวอักษร
+        tiles = []
+        for r, (x, y, w, h) in zip(items, squarify([r["value"] for r in items], 0, 0, cw, ch)):
+            wp, hp = w * px, h * px
+            size = ("xl" if wp >= 150 and hp >= 90 else "l" if wp >= 90 and hp >= 56 else
+                    "m" if wp >= 58 and hp >= 40 else "s" if wp >= 36 and hp >= 20 else "xs")
+            tiles.append(
+                f'<a class="ht {size}" href="stock-return-calculator/?sym={esc(r["symbol"])}" '
+                f'style="left:{x / cw * 100:.3f}%;top:{y / ch * 100:.3f}%;width:{w / cw * 100:.3f}%;height:{h / ch * 100:.3f}%;'
+                f'background:{heat_color(r["pct"])}" '
+                f'title="{esc(r["symbol"])} {r["close"]:,.2f} บาท ({sign(r["pct"])}{abs(r["pct"]):.2f}%) มูลค่า {r["value"]:,.0f} ล้านบาท">'
+                f'<b>{esc(r["symbol"])}</b><span class="mono">{sign(r["pct"])}{abs(r["pct"]):.2f}%</span></a>')
+        return f'<div class="heat {cls}">{"".join(tiles)}</div>'
+
+    return (f'<div role="group" aria-label="แผนภาพหุ้นที่มีมูลค่าซื้อขายสูงสุด ขนาดกล่องตามมูลค่าซื้อขาย '
+            f'สีเขียวคือราคาขึ้น สีแดงคือราคาลง">'
+            + board(top, 200, 100, 5.5, "hd")  # จอใหญ่ 40 ตัว กล่อง 2:1
+            + board(top[:24], 100, 100, 3.4, "hm")  # มือถือ 24 ตัว กล่องสี่เหลี่ยมจัตุรัส
+            + '</div><div class="hlegend mono" aria-hidden="true"><span>−5%</span><i class="d"></i><span>0</span><i class="u"></i><span>+5%</span></div>'
+            f'<p class="note">{note} ขนาดกล่องตามมูลค่าซื้อขายโดยประมาณ กดที่กล่องเพื่อคำนวณผลตอบแทนของหุ้นตัวนั้น</p>')
+
+LIVE: dict = {}  # ชิ้นส่วนหน้าแรกที่เปลี่ยนตามราคา เขียนเป็น site/live.json ให้หน้าเว็บดึงไปอัปเดตเอง
+
+
 def render_page(top, indices, data_date, now, fresh, news, base, articles=None, live=None, movers=None,
                 board=None, board_top=None, board_rows=None) -> str:
     idx = live or next((i for i in indices if i["label"] == "SET"), None)
@@ -1461,6 +1541,9 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_spark(idx),
+        "HEAT": render_heat(board_rows or fresh, board_note),
+        "LIVE_DATE": idx["date"].isoformat() if idx and idx.get("date") else "",
+        "LIVE_V": now.isoformat(timespec="seconds"),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
         "BREADTH": render_breadth(board_rows or fresh), "BOARD_NOTE": board_note,
@@ -1474,6 +1557,11 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
         "UPDATED_ISO": now.isoformat(timespec="minutes"),
     }
+    global LIVE
+    LIVE = {"v": repl["LIVE_V"], "date": repl["LIVE_DATE"],
+            **{k.lower(): repl[k] for k in ("HERO_LABEL", "INDEX_CLOSE", "INDEX_PILL", "INDEX_META", "INDEX_RANGE",
+                                             "INDEX_CHART", "MOVERS", "ROWS", "INDEX_ROWS", "BREADTH", "BOARD_NOTE",
+                                             "HEAT", "TOP_N")}}
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
     return tpl
@@ -1689,6 +1777,7 @@ def main() -> int:
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "live.json").write_text(json.dumps(LIVE, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     urls = [(base, now.date())] if base else []
     cats = [c for c in news if c["items"]]
     for c in cats:
