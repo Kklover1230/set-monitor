@@ -510,7 +510,38 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
         paras.append(" ส่วน".join(parts) if len(parts) == 2 else parts[0])
 
     body = "".join(f"<p>{p}</p>" for p in paras)
-    return f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันนี้ {esc(d)}</h2>{body}'
+
+    # กรอบขวา: ตัวเลขสำคัญ
+    st = []
+    if idx:
+        pill = ""
+        if idx["chg"] is not None:
+            c = cls(idx["chg"])
+            pill = (f'<span class="{c} mono">{sign(idx["chg"])}{abs(idx["chg"]):,.2f} '
+                    f'({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)</span>')
+        st.append(f'<div class="label">ดัชนี SET ปิด</div><div class="kbig mono">{idx["close"]:,.2f}</div>'
+                  f'<div class="kchg">{pill}</div>')
+        if ok(idx["high"]) and ok(idx["low"]) and idx["high"] > idx["low"]:
+            pos = min(max((idx["close"] - idx["low"]) / (idx["high"] - idx["low"]) * 100, 0), 100)
+            st.append(f'<div class="krow"><div class="label">ช่วงราคาระหว่างวัน</div>'
+                      f'<div class="rng" role="img" aria-label="ปิดที่ {pos:.0f}% ของช่วงสูง-ต่ำ">'
+                      f'<i style="left:{pos:.1f}%"></i></div>'
+                      f'<div class="bnums mono"><span>{idx["low"]:,.2f}</span><span>{idx["high"]:,.2f}</span></div></div>')
+    st.append(f'<div class="krow"><div class="label">หุ้นที่ติดตาม {n} ตัว</div>'
+              f'<div class="bbar" role="img" aria-label="ขึ้น {up} ไม่เปลี่ยน {flat} ลง {down}">'
+              f'<span style="flex:{up};background:var(--g)"></span>'
+              f'<span style="flex:{flat};background:var(--mute)"></span>'
+              f'<span style="flex:{down};background:var(--r)"></span></div>'
+              f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>เท่าเดิม {flat}</span>'
+              f'<span class="d">ลง {down}</span></div></div>')
+    st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายรวมโดยประมาณ</div>'
+              f'<div class="kmid mono">{total:,.0f} <small>ล้านบาท</small></div></div>')
+    if top:
+        st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายสูงสุด</div>'
+                  f'<div class="kmid mono">{esc(top[0]["symbol"])} <small>{top[0]["value"]:,.0f} ล้านบาท</small></div></div>')
+    return (f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันนี้ {esc(d)}</h2>'
+            f'<div class="cols2 sumgrid"><div class="card sumtxt">{body}</div>'
+            f'<aside class="card g sumstat" aria-label="ตัวเลขสำคัญของวัน">{"".join(st)}</aside></div>')
 
 
 def render_page(top, indices, data_date, now, fresh, news, base) -> str:
