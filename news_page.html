@@ -21,13 +21,13 @@
 <body>
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header><div class="wrap">
-<a class="logo" href="../" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="../">หน้าแรก</a><a href="../#stocks">Top 10</a><a href="../#news">ข่าวหุ้น</a></nav>
+<a class="logo" href="{{ROOT}}" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
+<nav class="main" aria-label="เมนูหลัก"><a href="{{ROOT}}">หน้าแรก</a><a href="{{ROOT}}#stocks">Top 10</a><a href="{{ROOT}}#news">ข่าวหุ้น</a></nav>
 </div></header>
 
 <main class="wrap calm" id="content">
 <div class="pagehead">
-<p class="crumb"><a href="../">SET Monitor</a> › <a href="../#news">ข่าวหุ้น</a> › {{NAME}}</p>
+<p class="crumb"><a href="{{ROOT}}">SET Monitor</a> › <a href="{{ROOT}}#news">ข่าวหุ้น</a> › {{NAME}}</p>
 <h1><span class="titlebar {{TONE}}">{{NAME}}</span></h1>
 <p class="note">{{COUNT}} ข่าวล่าสุด เรียงใหม่สุดก่อน · หัวข้อรวบรวมจาก Google News ลิงก์ไปยังเว็บไซต์ของสำนักข่าวต้นทาง</p>
 </div>
@@ -38,6 +38,7 @@
 </main>
 
 <footer><div class="wrap">
+{{FOOTER_NAV}}
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
 <button id="theme" type="button" style="margin-left:12px">สลับธีม</button></p>
 </div></footer>
