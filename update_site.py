@@ -907,7 +907,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
     if s.get("rows"):
         table = ('<section aria-labelledby="top-h"><div class="card">'
                  f'<h2 id="top-h">{s.get("n", 10)} อันดับหุ้นมูลค่าซื้อขายสูงสุด วันที่ {esc(thai_date(s["d"]))}</h2>'
-                 '<div class="scroll"><table><caption>ราคาปิดและมูลค่าซื้อขายโดยประมาณ</caption>'
+                 '<div class="scroll"><table class="top"><caption>ราคาปิดและมูลค่าซื้อขายโดยประมาณ</caption>'
                  '<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th>'
                  '<th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th>'
                  '<th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>'
@@ -1073,7 +1073,8 @@ def render_rows(top: list[dict]) -> str:
             f'<th scope="row" class="sym mono">{esc(r["symbol"])}</th>'
             f'<td class="r mono">{r["close"]:,.2f}</td>'
             f'<td class="r mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</td>'
-            f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%</td>'
+            f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%'
+            f'<span class="sub">{sign(r["chg"])}{abs(r["chg"]):,.2f}</span></td>'
             f'<td class="r mono">{r["value"]:,.2f}'
             f'<div class="vbar" aria-hidden="true" style="width:{w}%;background:{color}"></div></td></tr>'
         )
