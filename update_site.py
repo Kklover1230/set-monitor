@@ -15,7 +15,7 @@ import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -25,6 +25,20 @@ TZ = ZoneInfo("Asia/Bangkok")
 MIN_STOCKS = 20          # ต้องมีข้อมูลอย่างน้อยกี่ตัว จึงจะถือว่าดึงสำเร็จ
 TOP_N = 10
 INDEX_TICKER = "^SET.BK"
+CLOSE_HOUR = 17          # ถือว่าราคาของวันนั้นเป็น "ราคาปิด" ตั้งแต่ 17:00 น. (ใช้กับสรุปตลาด, Top 10, ดัชนี)
+CUTOFF: date | None = None  # ตัดแถวข้อมูลของวันที่ยังไม่ถึง 17:00 ออก (ตั้งค่าใน main)
+
+
+def close_cutoff(now: datetime) -> date:
+    """ก่อน 17:00 น. ใช้ได้เฉพาะข้อมูลถึงเมื่อวาน หลัง 17:00 น. ใช้ข้อมูลของวันนี้ได้"""
+    return now.date() if now.hour < CLOSE_HOUR else now.date() + timedelta(days=1)
+
+
+def closed_only(d):
+    """ตัดแถวที่ยังไม่ใช่ราคาปิด (ข้อมูลระหว่างวันของวันนี้) ออกจากตาราง yfinance"""
+    if CUTOFF is None or d is None or not len(d):
+        return d
+    return d[[ix.date() < CUTOFF for ix in d.index]]
 SITE_NAME = "SET Monitor"
 NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
 ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
@@ -175,7 +189,7 @@ def load_symbols() -> list[str]:
 
 
 def parse_stock(symbol: str, d) -> dict | None:
-    d = d[["Close", "Volume"]].dropna()
+    d = closed_only(d[["Close", "Volume"]].dropna())
     if len(d) < 2:
         return None
     last, prev = d.iloc[-1], d.iloc[-2]
@@ -264,7 +278,7 @@ def fetch_indices() -> list[dict]:
     out = []
     for label, tk in load_indices():
         try:
-            h = yf.Ticker(tk).history(period="3mo", auto_adjust=False).dropna(subset=["Close"])
+            h = closed_only(yf.Ticker(tk).history(period="3mo", auto_adjust=False).dropna(subset=["Close"]))
         except Exception as e:  # ดัชนีเป็นข้อมูลเสริม ไม่ให้ทั้งหน้าล้มเพราะส่วนนี้
             print(f"คำเตือน: ดึงดัชนี {label} ({tk}) ไม่ได้: {e!r}", file=sys.stderr)
             continue
@@ -283,6 +297,31 @@ def fetch_indices() -> list[dict]:
             "high": float(last["High"]), "low": float(last["Low"]), "prev": prev,
         })
     return out
+
+
+def fetch_live_set() -> dict | None:
+    """ราคาดัชนี SET ล่าสุด (ระหว่างวัน) สำหรับส่วนหัว ดึงทุกรอบรวมถึงรอบ 10 นาที"""
+    import yfinance as yf
+
+    t = yf.Ticker(INDEX_TICKER)
+    d = t.history(period="5d", interval="1d", auto_adjust=False).dropna(subset=["Close"])
+    if not len(d):
+        return None
+    last, day = d.iloc[-1], d.index[-1].date()
+    price, ts = float(last["Close"]), None
+    try:
+        m = t.history(period="1d", interval="1m", auto_adjust=False).dropna(subset=["Close"])
+        if len(m) and m.index[-1].date() == day:
+            price = float(m["Close"].iloc[-1])
+            ts = m.index[-1].to_pydatetime().astimezone(TZ)
+    except Exception as e:
+        print("คำเตือน: ดึงราคาระหว่างวันไม่ได้ ใช้ราคารายวันแทน:", repr(e), file=sys.stderr)
+    prev = float(d.iloc[-2]["Close"]) if len(d) >= 2 else None
+    hi, lo = float(last["High"]), float(last["Low"])
+    print(f"SET ล่าสุด {price:,.2f} วันที่ {day} เวลา {ts}", file=sys.stderr)
+    return {"label": "SET", "date": day, "close": price, "time": ts, "prev": prev,
+            "high": max(hi, price) if ok(hi) else None, "low": min(lo, price) if ok(lo) else None,
+            "chg": price - prev if prev else None, "pct": (price / prev - 1) * 100 if prev else None}
 
 
 # ---------------------------------------------------------------- ข่าว
@@ -706,7 +745,8 @@ def render_movers(fresh: list[dict], tag: str = "SET100") -> str:
         lis = "".join(
             f'<li><span class="sym mono">{esc(r["symbol"])}</span>'
             f'<span class="mono">{r["close"]:,.2f}</span>'
-            f'<span class="mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%</span></li>' for r in rows
+            f'<span class="mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f} ({sign(r["pct"])}{abs(r["pct"]):.2f}%)</span></li>'
+            for r in rows
         ) or '<li><span>—</span></li>'
         return f'<div class="mv"><div class="label">{title}</div><ul>{lis}</ul></div>'
 
@@ -731,7 +771,7 @@ def render_breadth(fresh: list[dict]) -> str:
 
 
 def fmt_move(r: dict) -> str:
-    return f'{esc(r["symbol"])} ({sign(r["pct"])}{abs(r["pct"]):.2f}%)'
+    return f'{esc(r["symbol"])} {sign(r["chg"])}{abs(r["chg"]):,.2f} บาท ({sign(r["pct"])}{abs(r["pct"]):.2f}%)'
 
 
 def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_date: date) -> str:
@@ -819,14 +859,16 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
     if top:
         st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายสูงสุด</div>'
                   f'<div class="kmid mono">{esc(top[0]["symbol"])} <small>{top[0]["value"]:,.0f} ล้านบาท</small></div></div>')
-    return (f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันนี้ {esc(d)}</h2>'
+    return (f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันที่ {esc(d)}</h2>'
+            f'<p class="lede">สรุปจากราคาปิด อัปเดตทุกวันทำการหลังตลาดปิด เวลาประมาณ 17:00 น.</p>'
             f'<div class="cols2 sumgrid"><div class="card sumtxt">{body}</div>'
             f'<aside class="card g sumstat" aria-label="ตัวเลขสำคัญของวัน">{"".join(st)}</aside></div>')
 
 
-def render_page(top, indices, data_date, now, fresh, news, base, articles=None) -> str:
-    idx = next((i for i in indices if i["label"] == "SET"), None)
+def render_page(top, indices, data_date, now, fresh, news, base, articles=None, live=None) -> str:
+    idx = live or next((i for i in indices if i["label"] == "SET"), None)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
+    intraday = bool(live and live["date"] == now.date() and now.hour < CLOSE_HOUR)
     if idx:
         if idx["chg"] is not None:
             c = cls(idx["chg"])
@@ -834,17 +876,24 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None) 
                     f'{sign(idx["chg"])}{abs(idx["chg"]):,.2f} ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)</span>')
         else:
             pill = ""
-        parts = [f'ราคาปิด {thai_date(idx["date"])}']
+        if intraday:
+            at = f' เวลา {idx["time"]:%H:%M} น.' if idx.get("time") else ""
+            parts = [f'ล่าสุด {thai_date(idx["date"])}{at}']
+        else:
+            parts = [f'ราคาปิด {thai_date(idx["date"])}']
         if ok(idx["high"]) and ok(idx["low"]):
             parts.append(f'สูงสุด {idx["high"]:,.2f} · ต่ำสุด {idx["low"]:,.2f}')
         if idx["prev"]:
             parts.append(f'ปิดวันก่อน {idx["prev"]:,.2f}')
+        if intraday:
+            parts.append("อัปเดตทุก 10 นาที ข้อมูลจาก Yahoo Finance อาจล่าช้าประมาณ 15 นาที")
         meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
-        label = f"ดัชนี SET ตลาดหุ้นไทยวันนี้ ปิดวันที่ {thai_date(idx['date'])}"
+        label = ("ดัชนี SET ล่าสุด ตลาดหุ้นไทยวันนี้" if intraday
+                 else f"ดัชนี SET ตลาดหุ้นไทย ปิดวันที่ {thai_date(idx['date'])}")
         chg_txt = (f' ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)' if idx["pct"] is not None else "")
         title = f"SET Index วันนี้ {close} | ข่าวหุ้นไทย และ {TOP_N} อันดับมูลค่าซื้อขาย"
-        desc = (f"ดัชนี SET ปิด {close}{chg_txt} วันที่ {thai_date(idx['date'])} "
+        desc = (f"ดัชนี SET {'ล่าสุด' if intraday else 'ปิด'} {close}{chg_txt} วันที่ {thai_date(idx['date'])} "
                 f"พร้อม {TOP_N} อันดับหุ้นมูลค่าซื้อขายโดยประมาณ และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
     else:
         up = sum(1 for r in fresh if r["chg"] > 0)
@@ -898,7 +947,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None) 
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
         "MOVERS": render_movers(fresh), "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
-        "SUMMARY": render_summary(top, idx, fresh, data_date),
+        "SUMMARY": render_summary(top, next((i for i in indices if i["label"] == "SET"), None), fresh, data_date),
         "NEWS_NAV": news_nav, "NEWS": news_html, "ARTICLES": render_home_articles(articles or []),
         "FAQ": "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in FAQ),
         "FOOTER_NAV": footer_nav("./", news),
@@ -921,7 +970,7 @@ def render_404(base: str) -> str:
             f'<p><a href="{home}"><b>กลับไปหน้าแรก {SITE_NAME}</b></a></p></main></body></html>')
 
 
-def build(rows, indices, now, news=None, base="", articles=None) -> str:
+def build(rows, indices, now, news=None, base="", articles=None, live=None) -> str:
     if not rows:
         raise RuntimeError("ไม่มีข้อมูลหุ้นเลย")
     latest = max(r["date"] for r in rows)
@@ -929,7 +978,7 @@ def build(rows, indices, now, news=None, base="", articles=None) -> str:
     if len(fresh) < MIN_STOCKS:
         raise RuntimeError(f"มีข้อมูลวันที่ {latest} เพียง {len(fresh)} ตัว (ต้องการอย่างน้อย {MIN_STOCKS})")
     top = sorted(fresh, key=lambda r: r["value"], reverse=True)[:TOP_N]
-    return render_page(top, indices or [], latest, now, fresh, news or [], base, articles)
+    return render_page(top, indices or [], latest, now, fresh, news or [], base, articles, live)
 
 
 CACHE = ROOT / "cache" / "market.json"
@@ -956,7 +1005,9 @@ def load_market() -> tuple[list[dict], list[dict]] | None:
 
 
 def main() -> int:
+    global CUTOFF
     now = datetime.now(TZ)
+    CUTOFF = close_cutoff(now)
     base = site_url()
     try:
         news = fetch_news()
@@ -981,7 +1032,12 @@ def main() -> int:
             if news_only:
                 print("ไม่พบแคชข้อมูลหุ้น จึงดึงข้อมูลใหม่ทั้งหมด", file=sys.stderr)
             rows, indices = fetch_stocks(load_symbols()), fetch_indices()
-        page = build(rows, indices, now, news, base, articles)
+        try:
+            live = fetch_live_set()
+        except Exception as e:  # ถ้าดึงราคาล่าสุดไม่ได้ ส่วนหัวจะใช้ราคาปิดแทน
+            print("คำเตือน: ดึงราคา SET ล่าสุดไม่ได้:", repr(e), file=sys.stderr)
+            live = None
+        page = build(rows, indices, now, news, base, articles, live)
         if not cached:
             save_market(rows, indices)
     except Exception as e:
