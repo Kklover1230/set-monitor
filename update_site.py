@@ -1389,14 +1389,23 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     return tpl
 
 
-def render_404(base: str) -> str:
-    style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
-    home = esc(base or "/")
-    return (f'<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ไม่พบหน้าที่ค้นหา | {SITE_NAME}</title>'
-            '<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<style>{style}</style></head><body><main class="wrap" style="padding:80px 20px">'
-            f'<h1>ไม่พบหน้าที่ค้นหา</h1><p>หน้านี้อาจถูกย้ายหรือลบไปแล้ว</p>'
-            f'<p><a href="{home}"><b>กลับไปหน้าแรก {SITE_NAME}</b></a></p></main></body></html>')
+def render_404(base: str, news: list[dict] | None = None, now: datetime | None = None) -> str:
+    """หน้าไม่พบ ใช้ลิงก์แบบเต็ม (URL ของเว็บ) เพราะ GitHub Pages ใช้หน้านี้กับทุก URL ที่ไม่มีอยู่จริง"""
+    pre = base or "/"
+    now = now or datetime.now(TZ)
+    links = [("", "หน้าแรก", "ดัชนี SET ล่าสุด สรุปตลาด และ Top 10"),
+             ("summary/", "สรุปตลาดย้อนหลัง", "สรุปตลาดหุ้นไทยทุกวันทำการ"),
+             ("articles/", "บทความ", "ความรู้การลงทุนหุ้นไทยสำหรับมือใหม่"),
+             ("stock-return-calculator/", "คำนวณผลตอบแทนหุ้น", "กำไรขาดทุนสุทธิหลังค่าคอมและภาษี"),
+             ("savings-calculator/", "คำนวณเงินออม", "เงินออมรายเดือนแบบดอกเบี้ยทบต้น")]
+    cards = "".join(f'<div><h3><a href="{esc(pre + h)}">{esc(t)}</a></h3><p>{esc(d)}</p></div>' for h, t, d in links)
+    body = (f'<section style="padding-top:12px"><p><a class="btn" href="{esc(pre)}">กลับไปหน้าแรก {SITE_NAME}</a></p></section>'
+            f'<section aria-labelledby="nf-h"><h2 id="nf-h">หน้าที่คนเข้าบ่อย</h2><div class="cols">{cards}</div></section>')
+    html_ = simple_page(pre, "", f"ไม่พบหน้าที่ค้นหา | {SITE_NAME}", "ไม่พบหน้าที่ค้นหา", "ไม่พบหน้าที่ค้นหา",
+                        f'<a href="{esc(pre)}">SET Monitor</a> › <span aria-current="page">ไม่พบหน้า</span>',
+                        '<p class="lead">หน้านี้อาจถูกย้ายหรือลบไปแล้ว ลองไปที่หน้าหลักหรือหน้าที่คนเข้าบ่อยด้านล่าง</p>',
+                        body, [], news or [], now, "")
+    return re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex">', html_, count=1)
 
 
 def build(rows, indices, now, news=None, base="", articles=None, live=None, board=None, board_rows=None) -> str:
@@ -1656,7 +1665,15 @@ def main() -> int:
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
     if (ROOT / "admin").is_dir():
         shutil.copytree(ROOT / "admin", out / "admin", dirs_exist_ok=True)
-    (out / "404.html").write_text(render_404(base), encoding="utf-8")
+    (out / "404.html").write_text(render_404(base, news, now), encoding="utf-8")
+    if (IMAGES_DIR / "icon-192.png").is_file():  # ไอคอนตอนเพิ่มเว็บไปหน้าจอโฮม (Android)
+        (out / "manifest.webmanifest").write_text(json.dumps({
+            "name": SITE_NAME, "short_name": SITE_NAME, "lang": "th", "start_url": "./", "scope": "./",
+            "display": "standalone", "background_color": "#F7FAF8", "theme_color": "#005C55",
+            "icons": [{"src": "images/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "images/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                      {"src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
     if base:
         (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
         entries = "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{d.isoformat()}</lastmod></url>\n"
