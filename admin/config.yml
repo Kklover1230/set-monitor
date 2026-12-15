@@ -5,7 +5,7 @@ backend:
   repo: kklover1230/set-monitor
   branch: main
   # ใส่ URL ของ Cloudflare Worker ที่สร้างตามคู่มือ (ไม่ต้องมี / ปิดท้าย)
-  base_url: https://set-monitor-cms-auth.YOUR-SUBDOMAIN.workers.dev
+  base_url: https://set-monitor-cms-auth.everz1230.workers.dev
   auth_endpoint: auth
   commit_messages:
     create: "เพิ่มบทความ {{slug}}"
