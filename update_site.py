@@ -338,14 +338,39 @@ def fetch_live_set() -> dict | None:
             "chg": price - prev if prev else None, "pct": (price / prev - 1) * 100 if prev else None}
 
 
+def index_prev_close(t, day: date) -> float | None:
+    """ราคาปิดวันทำการก่อนหน้าของดัชนี (ตัวเลขเดียวกับที่ Yahoo ใช้คำนวณส่วนต่างบนหน้าเว็บ)
+    ลองจากข้อมูลประกอบของกราฟ 1 วันก่อน แล้วค่อยใช้ข้อมูลรายชั่วโมงเป็นทางสำรอง"""
+    try:
+        m = t.history(period="1d", interval="5m", auto_adjust=False).dropna(subset=["Close"])
+        meta = t.get_history_metadata() or {}
+        if len(m) and m.index[-1].date() == day:
+            for k in ("previousClose", "chartPreviousClose"):
+                v = meta.get(k)
+                if v and ok(v) and float(v) > 0:
+                    return float(v)
+    except Exception as e:
+        print(f"คำเตือน: อ่านราคาปิดวันก่อนจากข้อมูลกราฟไม่ได้: {e!r}", file=sys.stderr)
+    try:
+        hr = t.history(period="7d", interval="1h", auto_adjust=False).dropna(subset=["Close"])
+        last = hr["Close"].groupby(hr.index.date).last()
+        prior = [d for d in last.index if d < day]
+        if prior:
+            return float(last[max(prior)])
+    except Exception as e:
+        print(f"คำเตือน: อ่านราคาปิดวันก่อนจากข้อมูลรายชั่วโมงไม่ได้: {e!r}", file=sys.stderr)
+    return None
+
+
 def fetch_index_board() -> list[dict]:
     """ตารางดัชนีล่าสุด (ระหว่างวัน) จาก Yahoo ตามรายการใน indices.txt ตัวที่ Yahoo ไม่มีข้อมูลจะถูกข้าม"""
     import yfinance as yf
 
     out = []
     for label, tk in load_indices():
+        t = yf.Ticker(tk)
         try:
-            h = yf.Ticker(tk).history(period="5d", auto_adjust=False).dropna(subset=["Close"])
+            h = t.history(period="5d", auto_adjust=False).dropna(subset=["Close"])
         except Exception as e:
             print(f"คำเตือน: ดึงดัชนี {label} ({tk}) ไม่ได้: {e!r}", file=sys.stderr)
             continue
@@ -354,9 +379,12 @@ def fetch_index_board() -> list[dict]:
             continue
         c = float(h["Close"].iloc[-1])
         p = float(h["Close"].iloc[-2]) if len(h) >= 2 else None
+        if p is None:  # Yahoo มักให้ข้อมูลรายวันของดัชนีไทยแค่วันล่าสุด จึงใช้ราคาปิดวันก่อนแบบเดียวกับหน้า Yahoo
+            p = index_prev_close(t, h.index[-1].date())
         out.append({"label": label, "date": h.index[-1].date(), "close": c,
                     "chg": c - p if p else None, "pct": (c / p - 1) * 100 if p else None})
-    print(f"ตารางดัชนี: {[i['label'] for i in out]}", file=sys.stderr)
+    shown = [f"{i['label']} {i['close']:,.2f} ({'—' if i['chg'] is None else format(i['chg'], '+.2f')})" for i in out]
+    print("ตารางดัชนี: " + ", ".join(shown), file=sys.stderr)
     return out
 
 
