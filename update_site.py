@@ -763,7 +763,9 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
 # ---------------------------------------------------------------- หน้าเสริม: เกี่ยวกับเรา สรุปย้อนหลัง เครื่องคิดเลข
 OG_DEFAULT = "/images/og-home.png"  # รูปแชร์เริ่มต้น (content/images/og-home.png)
 PAGES_DIR = ROOT / "content" / "pages"
-ARCHIVE_DIR = ROOT / "cache" / "summaries"  # สรุปตลาดรายวันที่เก็บสะสมข้ามรอบ (อยู่ในแคชของ GitHub Actions)
+DATA_DIR = ROOT / "data"  # ข้อมูลถาวรที่ GitHub Actions บันทึกกลับเข้า repo ให้อัตโนมัติ
+ARCHIVE_DIR = DATA_DIR / "summaries"  # สรุปตลาดรายวัน 1 ไฟล์ต่อวัน (YYYY-MM-DD.json)
+LEGACY_ARCHIVE = ROOT / "cache" / "summaries"  # ที่เก็บเดิมในแคช ย้ายเข้า data/ อัตโนมัติ
 SNAPSHOT: dict | None = None  # สรุปตลาดของรอบนี้ (ตั้งค่าใน render_page)
 
 
@@ -832,14 +834,32 @@ def render_static_page(pg: dict, news: list[dict], now: datetime, base: str) -> 
 
 
 # ---- สรุปตลาดรายวันแบบถาวร: /summary/ และ /summary/YYYY-MM-DD/
+def migrate_legacy() -> None:
+    """ย้ายข้อมูลที่เคยเก็บในแคชของ GitHub Actions มาไว้ใน data/ (ทำครั้งเดียว ไฟล์ที่มีอยู่แล้วไม่ทับ)"""
+    if LEGACY_ARCHIVE.is_dir():
+        for f in LEGACY_ARCHIVE.glob("*.json"):
+            t = ARCHIVE_DIR / f.name
+            if not t.exists():
+                ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, t)
+
+
 def save_snapshot(snap: dict | None, overwrite: bool) -> None:
     if not snap:
         return
+    snap = dict(snap)
     f = ARCHIVE_DIR / f'{snap["date"]}.json'
+    if f.exists():  # ไม่เขียนซ้ำถ้าเนื้อหาเหมือนเดิม (ไม่นับเวลาที่บันทึก) เพื่อไม่ให้มี commit ที่ไม่จำเป็น
+        try:
+            old = json.loads(f.read_text(encoding="utf-8"))
+            if {k: v for k, v in old.items() if k != "saved"} == {k: v for k, v in snap.items() if k != "saved"}:
+                return
+        except Exception:
+            pass
     if f.exists() and not overwrite:
         return
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+    f.write_text(json.dumps(snap, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def load_archive() -> list[dict]:
@@ -1416,14 +1436,15 @@ def load_market() -> tuple[list[dict], list[dict]] | None:
 
 
 # ราคาปิด SET รายวันที่เว็บเก็บเอง เพราะ Yahoo มักส่งข้อมูลรายวันของ ^SET.BK มาแค่วันล่าสุดวันเดียว
-# set_closes.json ใน repo = ค่าตั้งต้น (แก้เองได้) ส่วน cache/set_closes.json = ค่าที่สะสมจากแต่ละรอบ
+# set_closes.json ใน repo = ค่าตั้งต้น (แก้เองได้) ส่วน data/set_closes.json = ค่าที่สะสมจากแต่ละรอบ (บันทึกเข้า repo อัตโนมัติ)
 SEED_CLOSES = ROOT / "set_closes.json"
-CLOSES = ROOT / "cache" / "set_closes.json"
+LEGACY_CLOSES = ROOT / "cache" / "set_closes.json"
+CLOSES = ROOT / "data" / "set_closes.json"
 
 
 def load_closes() -> dict[date, dict]:
     hist = {}
-    for f in (SEED_CLOSES, CLOSES):
+    for f in (SEED_CLOSES, LEGACY_CLOSES, CLOSES):
         try:
             for k, v in json.loads(f.read_text(encoding="utf-8")).items():
                 if ok(v.get("close")):
@@ -1438,19 +1459,24 @@ def load_closes() -> dict[date, dict]:
 def save_closes(hist: dict[date, dict]) -> None:
     CLOSES.parent.mkdir(exist_ok=True)
     keep = sorted(hist)[-400:]
-    CLOSES.write_text(json.dumps({d.isoformat(): hist[d] for d in keep}, ensure_ascii=False, indent=0),
-                      encoding="utf-8")
+    text = json.dumps({d.isoformat(): hist[d] for d in keep}, ensure_ascii=False, indent=0)
+    if not CLOSES.exists() or CLOSES.read_text(encoding="utf-8") != text:
+        CLOSES.write_text(text, encoding="utf-8")
 
 
-INDEX_CLOSES = ROOT / "cache" / "index_closes.json"
+INDEX_CLOSES = ROOT / "data" / "index_closes.json"
+LEGACY_INDEX_CLOSES = ROOT / "cache" / "index_closes.json"
 
 
 def fill_index_changes(board: list[dict], now: datetime) -> None:
     """Yahoo มักให้ดัชนีแค่วันล่าสุด จึงเก็บราคาปิดของแต่ละดัชนีไว้เอง แล้วใช้คำนวณส่วนต่างในวันถัดไป"""
-    try:
-        ih = json.loads(INDEX_CLOSES.read_text(encoding="utf-8"))
-    except Exception:
-        ih = {}
+    ih = {}
+    for f in (LEGACY_INDEX_CLOSES, INDEX_CLOSES):  # ค่าใน data/ ทับค่าเดิมจากแคช
+        try:
+            for label, rec in json.loads(f.read_text(encoding="utf-8")).items():
+                ih.setdefault(label, {}).update(rec)
+        except Exception:
+            pass
     for i in board:
         d = i.get("date")
         if not d:
@@ -1466,7 +1492,9 @@ def fill_index_changes(board: list[dict], now: datetime) -> None:
         for k in sorted(rec)[:-30]:
             del rec[k]
     INDEX_CLOSES.parent.mkdir(exist_ok=True)
-    INDEX_CLOSES.write_text(json.dumps(ih, ensure_ascii=False), encoding="utf-8")
+    text = json.dumps({k: dict(sorted(v.items())) for k, v in sorted(ih.items())}, ensure_ascii=False, indent=1)
+    if not INDEX_CLOSES.exists() or INDEX_CLOSES.read_text(encoding="utf-8") != text:
+        INDEX_CLOSES.write_text(text, encoding="utf-8")
 
 
 def closing_set(hist: dict[date, dict], day: date) -> dict | None:
@@ -1591,6 +1619,7 @@ def main() -> int:
             urls.append((base + tag_url(t), tagged[0]["date"].date()))
     # สรุปตลาดรายวันแบบถาวร (รอบเต็มเขียนทับได้ รอบข่าวเพิ่มเฉพาะวันที่ยังไม่มี)
     try:
+        migrate_legacy()
         save_snapshot(SNAPSHOT, overwrite=not cached)
     except Exception as e:
         print("คำเตือน: เก็บสรุปตลาดย้อนหลังไม่ได้:", repr(e), file=sys.stderr)
