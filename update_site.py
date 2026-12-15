@@ -134,6 +134,17 @@ def fetch_set_list() -> list[str]:
         return []
 
 
+def set100_pool(fresh: list[dict]) -> tuple[list[dict], bool]:
+    """หุ้นใน SET100 (ตาม symbols.txt) ที่มีข้อมูลวันล่าสุด; ถ้าน้อยกว่า 20 ตัวใช้ทั้งหมดแทน"""
+    names = set()
+    for line in (ROOT / "symbols.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip().upper()
+        if line:
+            names.add(line)
+    pool = [r for r in fresh if r["symbol"] in names]
+    return (pool, True) if len(pool) >= 20 else (fresh, False)
+
+
 def load_symbols() -> list[str]:
     if os.environ.get("ALL_SET", "1") != "0":
         full = fetch_set_list()
@@ -482,7 +493,9 @@ def render_index_rows(indices: list[dict]) -> str:
     return "\n".join(out)
 
 
-def render_movers(fresh: list[dict]) -> str:
+def render_movers(fresh: list[dict], tag: str = "SET100") -> str:
+    fresh, is100 = set100_pool(fresh)
+    tag = f" {tag}" if is100 else ""
     gain = sorted((r for r in fresh if r["pct"] > 0), key=lambda r: r["pct"], reverse=True)[:3]
     lose = sorted((r for r in fresh if r["pct"] < 0), key=lambda r: r["pct"])[:3]
 
@@ -494,7 +507,7 @@ def render_movers(fresh: list[dict]) -> str:
         ) or '<li><span>—</span></li>'
         return f'<div class="mv"><div class="label">{title}</div><ul>{lis}</ul></div>'
 
-    return col("หุ้นขึ้นสูงสุด", gain, "mvu") + col("หุ้นลงมากสุด", lose, "mvd")
+    return col(f"หุ้นขึ้นสูงสุด{tag}", gain, "mvu") + col(f"หุ้นลงสูงสุด{tag}", lose, "mvd")
 
 
 def render_breadth(fresh: list[dict]) -> str:
@@ -561,13 +574,15 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
     paras.append(f'หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด 3 อันดับแรก ได้แก่ {lead}')
 
     # 4) ขึ้น/ลงมากสุด
-    gain = sorted((r for r in fresh if r["pct"] > 0), key=lambda r: r["pct"], reverse=True)[:3]
-    lose = sorted((r for r in fresh if r["pct"] < 0), key=lambda r: r["pct"])[:3]
+    pool, is100 = set100_pool(fresh)
+    scope = "ใน SET100" if is100 else "ในกลุ่มที่ติดตาม"
+    gain = sorted((r for r in pool if r["pct"] > 0), key=lambda r: r["pct"], reverse=True)[:3]
+    lose = sorted((r for r in pool if r["pct"] < 0), key=lambda r: r["pct"])[:3]
     parts = []
     if gain:
-        parts.append("หุ้นที่ปรับขึ้นสูงสุดในกลุ่มที่ติดตาม ได้แก่ " + ", ".join(fmt_move(r) for r in gain))
+        parts.append(f"หุ้นที่ปรับขึ้นสูงสุด{scope} ได้แก่ " + ", ".join(fmt_move(r) for r in gain))
     if lose:
-        parts.append("หุ้นที่ปรับลงมากที่สุด ได้แก่ " + ", ".join(fmt_move(r) for r in lose))
+        parts.append(f"หุ้นที่ปรับลงมากที่สุด{scope} ได้แก่ " + ", ".join(fmt_move(r) for r in lose))
     if parts:
         paras.append(" ส่วน".join(parts) if len(parts) == 2 else parts[0])
 
