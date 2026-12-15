@@ -176,6 +176,75 @@ def fetch_set_list() -> list[str]:
         return []
 
 
+# ชื่อบริษัทสำหรับตาราง Top 10 (เก็บไว้ใน data/names.json ให้รอบที่ดึงไม่ได้ยังมีชื่อแสดง)
+NAMES_FILE = ROOT / "data" / "names.json"
+SET_LIST_TH = SET_LIST_URL.replace("_en_US", "_th_TH")
+NAMES: dict[str, str] = {}
+
+
+def fetch_company_names() -> dict[str, str]:
+    """ชื่อบริษัทจากไฟล์รายชื่อของ SET (ภาษาไทยก่อน ถ้าไม่ได้ใช้ภาษาอังกฤษ)"""
+    import io
+    import urllib.request
+
+    import pandas as pd
+    sym_h, name_h = ("symbol", "หลักทรัพย์", "ชื่อย่อ", "ชื่อย่อหลักทรัพย์"), ("company", "company name", "บริษัท", "ชื่อบริษัท")
+    for url in (SET_LIST_TH, SET_LIST_URL):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            raw = urllib.request.urlopen(req, timeout=60).read()
+            if raw[:200].lstrip().lower().startswith((b"<", b"\xef\xbb\xbf<")):
+                tables = pd.read_html(io.StringIO(raw.decode("utf-8", "ignore")))
+            else:
+                tables = [pd.read_excel(io.BytesIO(raw), header=None)]
+            out: dict[str, str] = {}
+            for t in tables:
+                t = t.fillna("").map(lambda v: str(v).strip())
+                t = pd.concat([pd.DataFrame([[str(c).strip() for c in t.columns]]),
+                               t.set_axis(range(t.shape[1]), axis=1)], ignore_index=True)
+                for r in range(min(len(t), 15)):
+                    hdr = [str(c).strip().lower() for c in t.iloc[r]]
+                    si = next((i for i, h in enumerate(hdr) if h in sym_h), None)
+                    ni = next((i for i, h in enumerate(hdr) if h in name_h), None)
+                    if si is None or ni is None:
+                        continue
+                    for _, row in t.iloc[r + 1:].iterrows():
+                        s, n = str(row[si]).strip().upper(), str(row[ni]).strip()
+                        if SYM_RE.match(s) and n:
+                            out[s] = re.sub(r"\s+", " ", n)
+                    break
+            if len(out) >= 100:
+                print(f"ชื่อบริษัท {len(out)} รายการจาก {url.rsplit('/', 1)[-1]}", file=sys.stderr)
+                return out
+        except Exception as e:
+            print(f"คำเตือน: โหลดชื่อบริษัทจาก {url.rsplit('/', 1)[-1]} ไม่ได้: {e!r}", file=sys.stderr)
+    return {}
+
+
+def load_names(fetch: bool) -> dict[str, str]:
+    try:
+        names = json.loads(NAMES_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        names = {}
+    if fetch:
+        new = fetch_company_names()
+        if new:
+            merged = {**names, **new}
+            if merged != names:
+                NAMES_FILE.parent.mkdir(exist_ok=True)
+                NAMES_FILE.write_text(json.dumps(dict(sorted(merged.items())), ensure_ascii=False, indent=0),
+                                      encoding="utf-8")
+            names = merged
+    return names
+
+
+def short_name(n: str) -> str:
+    """ตัดคำนำหน้าและคำต่อท้ายที่ยาว เช่น บริษัท ... จำกัด (มหาชน)"""
+    n = re.sub(r"^บริษัท\s*", "", n)
+    n = re.sub(r"\s*จำกัด\s*\(มหาชน\)\s*$|\s*(public company limited|pcl\.?|public co\.?,? ltd\.?)\s*$", "", n, flags=re.I)
+    return n.strip()
+
+
 def set100_pool(fresh: list[dict]) -> tuple[list[dict], bool]:
     """หุ้นใน SET100 (ตาม symbols.txt) ที่มีข้อมูลวันล่าสุด; ถ้าน้อยกว่า 20 ตัวใช้ทั้งหมดแทน"""
     names = set()
@@ -223,7 +292,16 @@ def parse_stock(symbol: str, d, cut: bool = True) -> dict | None:
         "chg": close - pclose,
         "pct": (close / pclose - 1) * 100,
         "value": avg * float(last["Volume"]) / 1e6,  # ล้านบาท (ค่าประมาณ)
+        "vol": float(last["Volume"]),
+        "pvalue": typical(prev) * float(prev["Volume"]) / 1e6 if ok(prev["Volume"]) else None,  # มูลค่าวันก่อน
     }
+
+
+def typical(r) -> float:
+    """ราคาเฉลี่ยโดยประมาณของแถวข้อมูลรายวัน (สูง+ต่ำ+ปิด)/3"""
+    c = float(r["Close"])
+    hi, lo = float(r.get("High", c) or c), float(r.get("Low", c) or c)
+    return (hi + lo + c) / 3 if hi >= lo > 0 else c
 
 
 def fetch_stocks(symbols: list[str], cut: bool = True, retry: bool = True) -> list[dict]:
@@ -345,9 +423,13 @@ def fetch_live_set() -> dict | None:
     except Exception as e:
         print("คำเตือน: ดึงราคาระหว่างวันไม่ได้ ใช้ราคารายวันแทน:", repr(e), file=sys.stderr)
     prev = float(d.iloc[-2]["Close"]) if len(d) >= 2 else None
+    if prev is None:  # Yahoo มักให้ข้อมูลรายวันของดัชนีไทยแค่วันล่าสุด
+        prev = index_prev_close(t, day)
     hi, lo = float(last["High"]), float(last["Low"])
+    op = float(last["Open"]) if "Open" in last and ok(last["Open"]) and float(last["Open"]) > 0 else None
     print(f"SET ล่าสุด {price:,.2f} วันที่ {day} เวลา {ts}", file=sys.stderr)
     return {"label": "SET", "date": day, "close": price, "time": ts, "prev": prev, "spark": spark,
+            "open": op, "series": fetch_set_series(t),
             "high": max(hi, price) if ok(hi) else None, "low": min(lo, price) if ok(lo) else None,
             "chg": price - prev if prev else None, "pct": (price / prev - 1) * 100 if prev else None}
 
@@ -395,7 +477,15 @@ def fetch_index_board() -> list[dict]:
         p = float(h["Close"].iloc[-2]) if len(h) >= 2 else None
         if p is None:  # Yahoo มักให้ข้อมูลรายวันของดัชนีไทยแค่วันล่าสุด จึงใช้ราคาปิดวันก่อนแบบเดียวกับหน้า Yahoo
             p = index_prev_close(t, h.index[-1].date())
-        out.append({"label": label, "date": h.index[-1].date(), "close": c,
+        spark = []
+        if label in TILE_INDICES:  # กราฟเล็กระหว่างวันของการ์ดดัชนีย่อย
+            try:
+                m = t.history(period="1d", interval="5m", auto_adjust=False).dropna(subset=["Close"])
+                if len(m) and m.index[-1].date() == h.index[-1].date():
+                    spark = [(k.hour * 60 + k.minute, float(v)) for k, v in m["Close"].items()]
+            except Exception as e:
+                print(f"คำเตือน: ดึงกราฟระหว่างวันของ {label} ไม่ได้: {e!r}", file=sys.stderr)
+        out.append({"label": label, "date": h.index[-1].date(), "close": c, "spark": spark,
                     "chg": c - p if p else None, "pct": (c / p - 1) * 100 if p else None})
     shown = [f"{i['label']} {i['close']:,.2f} ({'—' if i['chg'] is None else format(i['chg'], '+.2f')})" for i in out]
     print("ตารางดัชนี: " + ", ".join(shown), file=sys.stderr)
@@ -950,10 +1040,11 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
         table = ('<section aria-labelledby="top-h"><div class="card">'
                  f'<h2 id="top-h">{s.get("n", 10)} อันดับหุ้นมูลค่าซื้อขายสูงสุด วันที่ {esc(thai_date(s["d"]))}</h2>'
                  '<div class="scroll"><table class="top"><caption>ราคาปิดและมูลค่าซื้อขายโดยประมาณ</caption>'
-                 '<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th>'
-                 '<th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th>'
-                 '<th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>'
-                 f'<tbody>{s["rows"]}</tbody></table></div></div></section>')
+                 + (TOP_HEAD.format(price="ราคาปิด") if 'class="chb' in s["rows"] else
+                  '<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th>'
+                  '<th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th>'
+                  '<th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>')
+                 + f'<tbody>{s["rows"]}</tbody></table></div></div></section>')
     body = (f'<section aria-label="สรุปตลาด" class="sum" style="padding-top:12px">{s["summary"]}</section>{table}'
             f'{nav}<p class="note">ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน ราคาจาก Yahoo Finance '
             f'มูลค่าซื้อขายเป็นค่าประมาณ · <a href="{pre}summary/">ดูสรุปทุกวัน</a> · <a href="{pre}">ดูตลาดวันนี้</a></p>')
@@ -1152,25 +1243,37 @@ def cls(x: float) -> str:
     return "u" if x > 0 else ("d" if x < 0 else "")
 
 
+TOP_HEAD = ('<thead><tr><th scope="col" class="rk"><button type="button" data-c="0">#</button></th>'
+            '<th scope="col"><button type="button" data-c="1">หุ้น</button></th>'
+            '<th scope="col" class="r"><button type="button" data-c="2">{price}</button></th>'
+            '<th scope="col" class="r"><button type="button" data-c="3">เปลี่ยนแปลง</button></th>'
+            '<th scope="col" class="r vol"><button type="button" data-c="4">ปริมาณ (ล้านหุ้น)</button></th>'
+            '<th scope="col" class="r"><button type="button" data-c="5" aria-sort="descending">มูลค่า (ล้านบาท)</button></th></tr></thead>')
+
+
 def render_rows(top: list[dict]) -> str:
-    mx = top[0]["value"] or 1
+    """แถวตารางหุ้นมูลค่าซื้อขายสูงสุด: อันดับ ชื่อหุ้น+ชื่อบริษัท ราคา ป้าย % ปริมาณ แถบมูลค่า
+    ทุกช่องมี data-s สำหรับเรียงลำดับเมื่อกดหัวคอลัมน์"""
+    mx = max((r["value"] for r in top), default=0) or 1
     out = []
     for i, r in enumerate(top):
         c = cls(r["chg"])
-        color = "var(--a)" if i == 0 else "var(--p)"
-        w = max(2, round(r["value"] / mx * 100))
+        arrow = "▲" if c == "u" else ("▼" if c == "d" else "")
+        w = max(3, round(r["value"] / mx * 100))
+        name = short_name(NAMES.get(r["symbol"], ""))
+        vol = r.get("vol")
         out.append(
-            f'<tr><td class="mono">{i + 1}</td>'
-            f'<th scope="row" class="sym mono">{esc(r["symbol"])}</th>'
-            f'<td class="r mono" data-k="p:{esc(r["symbol"])}" data-v="{r["close"]:.4f}">{r["close"]:,.2f}</td>'
-            f'<td class="r mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</td>'
-            f'<td class="r mono {c}">{sign(r["pct"])}{abs(r["pct"]):.2f}%'
-            f'<span class="sub">{sign(r["chg"])}{abs(r["chg"]):,.2f}</span></td>'
-            f'<td class="r mono">{r["value"]:,.2f}'
-            f'<div class="vbar" aria-hidden="true" style="width:{w}%;background:{color}"></div></td></tr>'
+            f'<tr><td class="rk mono" data-s="{i + 1}">{i + 1:02d}</td>'
+            f'<th scope="row" class="sym" data-s="{esc(r["symbol"])}"><b>{esc(r["symbol"])}</b>'
+            + (f'<span class="cn">{esc(name)}</span>' if name else "") + '</th>'
+            f'<td class="r mono" data-s="{r["close"]:.4f}" data-k="p:{esc(r["symbol"])}" data-v="{r["close"]:.4f}">{r["close"]:,.2f}</td>'
+            f'<td class="r" data-s="{r["pct"]:.4f}"><span class="chb mono {c}">{arrow} {sign(r["pct"])}{abs(r["pct"]):.2f}%</span>'
+            f'<span class="sub mono {c}">{sign(r["chg"])}{abs(r["chg"]):,.2f}</span></td>'
+            f'<td class="r mono vol" data-s="{(vol or 0) / 1e6:.4f}">{(vol or 0) / 1e6:,.1f}</td>'
+            f'<td class="r mono val" data-s="{r["value"]:.4f}"><span>{r["value"]:,.0f}</span>'
+            f'<i class="vb" aria-hidden="true"><i style="width:{w}%"></i></i></td></tr>'
         )
     return "\n".join(out)
-
 
 def render_index_rows(indices: list[dict]) -> str:
     if not indices:
@@ -1440,6 +1543,217 @@ def render_heat(rows: list[dict], note: str) -> str:
 LIVE: dict = {}  # ชิ้นส่วนหน้าแรกที่เปลี่ยนตามราคา เขียนเป็น site/live.json ให้หน้าเว็บดึงไปอัปเดตเอง
 
 
+# ---- กราฟดัชนีหลายช่วงเวลา + ตัวเลขสำคัญ + การ์ดดัชนีย่อย (ส่วนบนของหน้าแรก)
+RANGES = [("1d", "1 วัน"), ("1w", "1 สัปดาห์"), ("1m", "1 เดือน"), ("3m", "3 เดือน"), ("1y", "1 ปี")]
+TILE_INDICES = ("SET50", "SET100", "mai")
+TURNOVER = ROOT / "data" / "turnover.json"  # มูลค่าซื้อขายรวมรายวัน (โดยประมาณ) ใช้วาดกราฟเล็กในการ์ดมูลค่าซื้อขาย
+TURNOVER_DATA: dict | None = None
+
+
+def fetch_set_series(t) -> dict:
+    """ข้อมูลดัชนี SET ย้อนหลังสำหรับกราฟ: 1 สัปดาห์ (ราย 30 นาที) และรายวันย้อนหลัง 1 ปี"""
+    out = {"week": [], "daily": {}}
+    try:
+        w = t.history(period="5d", interval="30m", auto_adjust=False).dropna(subset=["Close"])
+        out["week"] = [(k.to_pydatetime().astimezone(TZ), float(v)) for k, v in w["Close"].items()]
+    except Exception as e:
+        print("คำเตือน: ดึงกราฟ 1 สัปดาห์ไม่ได้:", repr(e), file=sys.stderr)
+    try:
+        d = t.history(period="1y", interval="1d", auto_adjust=False).dropna(subset=["Close"])
+        daily = {k.date(): float(v) for k, v in d["Close"].items()}
+        if len(daily) < 20:  # Yahoo บางครั้งส่งข้อมูลรายวันของดัชนีไทยมาแค่วันเดียว ใช้รายชั่วโมงแทน
+            h = t.history(period="1y", interval="1h", auto_adjust=False).dropna(subset=["Close"])
+            last = h["Close"].groupby([k.astimezone(TZ).date() for k in h.index]).last()
+            daily = {**{k: float(v) for k, v in last.items()}, **daily}
+        out["daily"] = daily
+    except Exception as e:
+        print("คำเตือน: ดึงกราฟรายวันย้อนหลังไม่ได้:", repr(e), file=sys.stderr)
+    return out
+
+
+def nice_ticks(lo: float, hi: float, n: int = 4) -> list[float]:
+    import math
+    span = (hi - lo) or 1
+    raw = span / n
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    first = math.ceil(lo / step) * step
+    out, v = [], first
+    while v <= hi + 1e-9:
+        out.append(round(v, 6))
+        v += step
+    return out
+
+
+def short_date(d: date) -> str:
+    return f"{d.day} {TH_MONTHS[d.month - 1]}"
+
+
+def chart_panel(key: str, pts: list[tuple[float, float]], xlabels: list[tuple[float, str]], x0: float, x1: float,
+                base: float | None, label: str, hidden: bool) -> str:
+    """แผงกราฟเส้น 1 ช่วงเวลา: pts = [(x, ค่า)], xlabels = [(x, ข้อความ)]"""
+    vals = [v for _, v in pts] + ([base] if base else [])
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.1 or 1
+    lo, hi = lo - pad, hi + pad
+    W, H = 600, 220
+    x = lambda m: (min(max(m, x0), x1) - x0) / ((x1 - x0) or 1) * W
+    y = lambda v: H - (v - lo) / (hi - lo) * H
+    up = pts[-1][1] >= (base if base else pts[0][1])
+    col = "var(--g)" if up else "var(--r)"
+    line = " ".join(f"{x(m):.1f},{y(v):.1f}" for m, v in pts)
+    area = f"M{x(pts[0][0]):.1f},{H} L" + line.replace(" ", " L") + f" L{x(pts[-1][0]):.1f},{H} Z"
+    ticks = nice_ticks(lo, hi)
+    dec = 0 if (ticks[1] - ticks[0] if len(ticks) > 1 else 1) >= 1 else 1
+    grid = "".join(f'<line x1="0" x2="{W}" y1="{y(t):.1f}" y2="{y(t):.1f}" class="cg" vector-effect="non-scaling-stroke"/>'
+                   for t in ticks)
+    basel = (f'<line x1="0" x2="{W}" y1="{y(base):.1f}" y2="{y(base):.1f}" class="cb" vector-effect="non-scaling-stroke"/>'
+             if base else "")
+    lx, ly = x(pts[-1][0]), y(pts[-1][1])
+    return (f'<figure class="cpanel" data-r="{key}" role="img" aria-label="{esc(label)}"{" hidden" if hidden else ""}>'
+            f'<div class="cbox"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            f'<defs><linearGradient id="cg-{key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity=".28"/>'
+            f'<stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>{grid}{basel}'
+            f'<path d="{area}" fill="url(#cg-{key})"/>'
+            f'<polyline points="{line}" fill="none" stroke="{col}" stroke-width="2.2" stroke-linejoin="round" '
+            f'stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'
+            f'<i class="dot" style="left:{lx / W * 100:.2f}%;top:{ly / H * 100:.2f}%;background:{col};color:{col}"></i>'
+            f'<div class="yl mono" aria-hidden="true">'
+            + "".join(f'<span style="top:{y(t) / H * 100:.1f}%">{t:,.{dec}f}</span>' for t in ticks)
+            + '</div></div><figcaption class="mono" aria-hidden="true">'
+            + "".join(f'<span style="left:{x(m) / W * 100:.1f}%">{esc(s)}</span>' for m, s in xlabels)
+            + '</figcaption></figure>')
+
+
+def render_chart(idx: dict | None) -> str:
+    """กราฟดัชนี SET พร้อมปุ่มเลือกช่วงเวลา 1 วัน / 1 สัปดาห์ / 1 เดือน / 3 เดือน / 1 ปี"""
+    if not idx:
+        return ""
+    panels: dict[str, tuple] = {}
+    pts = idx.get("spark") or []
+    if len(pts) >= 2:
+        t0, t1 = 9 * 60 + 55, 16 * 60 + 40
+        panels["1d"] = (pts, [(h * 60 + m, f"{h}:{m:02d}") for h, m in ((10, 0), (12, 30), (14, 30), (16, 30))],
+                        t0, t1, idx.get("prev"),
+                        f"กราฟดัชนี SET ระหว่างวัน จาก {pts[0][1]:,.2f} ถึง {pts[-1][1]:,.2f} จุด")
+    week = (idx.get("series") or {}).get("week") or []
+    if len(week) >= 4:
+        wp = [(i, v) for i, (_, v) in enumerate(week)]
+        days, xl = set(), []
+        for i, (tt, _) in enumerate(week):
+            if tt.date() not in days:
+                days.add(tt.date())
+                xl.append((i, short_date(tt.date())))
+        panels["1w"] = (wp, xl, 0, len(wp) - 1, None,
+                        f"กราฟดัชนี SET 1 สัปดาห์ จาก {week[0][1]:,.2f} ถึง {week[-1][1]:,.2f} จุด")
+    daily = sorted(((idx.get("series") or {}).get("daily") or {}).items())
+    if daily and idx.get("date") and idx.get("close"):
+        daily = [(d, v) for d, v in daily if d != idx["date"]] + [(idx["date"], idx["close"])]
+        daily.sort()
+    for key, n, name in (("1m", 22, "1 เดือน"), ("3m", 66, "3 เดือน"), ("1y", 260, "1 ปี")):
+        seg = daily[-n:]
+        if len(seg) < 5 or (key != "1m" and len(seg) <= len(daily[-22:]) and "1m" in panels):
+            continue  # ข้อมูลไม่พอ หรือยาวไม่ต่างจากช่วงที่สั้นกว่า
+        dp = [(i, v) for i, (_, v) in enumerate(seg)]
+        step = max(1, (len(seg) - 1) // 3)
+        xl = [(i, short_date(seg[i][0]) if key != "1y" else f"{TH_MONTHS[seg[i][0].month - 1]} {str(seg[i][0].year + 543)[-2:]}")
+              for i in range(0, len(seg), step)][:4]
+        panels[key] = (dp, xl, 0, len(dp) - 1, None,
+                       f"กราฟดัชนี SET {name} จาก {seg[0][1]:,.2f} ถึง {seg[-1][1]:,.2f} จุด")
+    if not panels:
+        return ""
+    first = next(k for k, _ in RANGES if k in panels)
+    tabs = "".join(f'<button type="button" role="tab" data-r="{k}" aria-selected="{"true" if k == first else "false"}">{n}</button>'
+                   for k, n in RANGES if k in panels)
+    body = "".join(chart_panel(k, *panels[k], hidden=(k != first)) for k, _ in RANGES if k in panels)
+    return (f'<div class="chart"><div class="ctabs" role="tablist" aria-label="ช่วงเวลาของกราฟ">{tabs}</div>{body}</div>')
+
+
+def mini_spark(vals: list[float], up: bool) -> str:
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    span = (hi - lo) or 1
+    W, H = 200, 48
+    n = len(vals) - 1
+    line = " ".join(f"{i / n * W:.1f},{H - 4 - (v - lo) / span * (H - 10):.1f}" for i, v in enumerate(vals))
+    col = "var(--g)" if up else "var(--r)"
+    return (f'<svg class="msp" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            f'<path d="M0,{H} L{line.replace(" ", " L")} L{W},{H} Z" fill="{col}" fill-opacity=".14"/>'
+            f'<polyline points="{line}" fill="none" stroke="{col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
+
+
+def fmt_chg(chg: float | None, pct: float | None, dec: int = 2) -> str:
+    if chg is None:
+        return '<p class="tc mono">&nbsp;</p>'
+    c = cls(chg)
+    arrow = "▲" if c == "u" else ("▼" if c == "d" else "")
+    p = f" ({sign(pct)}{abs(pct):.2f}%)" if pct is not None else ""
+    return f'<p class="tc mono {c}">{arrow} {sign(chg)}{abs(chg):,.{dec}f}{p}</p>'
+
+
+def load_turnover() -> dict:
+    try:
+        return json.loads(TURNOVER.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        print("คำเตือน: อ่าน turnover.json ไม่ได้:", repr(e), file=sys.stderr)
+        return {}
+
+
+def save_turnover(data: dict | None) -> None:
+    if not data:
+        return
+    keep = sorted(data)[-260:]
+    text = json.dumps({k: data[k] for k in keep}, ensure_ascii=False, indent=0)
+    TURNOVER.parent.mkdir(exist_ok=True)
+    if not TURNOVER.exists() or TURNOVER.read_text(encoding="utf-8") != text:
+        TURNOVER.write_text(text, encoding="utf-8")
+
+
+def render_stats(idx: dict | None, rows: list[dict]) -> str:
+    """ตัวเลขสำคัญของวัน: เปิด สูงสุด ต่ำสุด ปิดก่อนหน้า มูลค่าซื้อขาย ปริมาณ"""
+    items = []
+    f = lambda v: f"{v:,.2f}" if ok(v) else "–"
+    if idx:
+        items += [("เปิด", f(idx.get("open")), ""), ("สูงสุด", f(idx.get("high")), "u"),
+                  ("ต่ำสุด", f(idx.get("low")), "d"), ("ปิดก่อนหน้า", f(idx.get("prev")), "")]
+    if rows:
+        items.append(("มูลค่าซื้อขาย (ล้านบาท)", f'{sum(r["value"] for r in rows):,.0f}', ""))
+        vol = sum(r.get("vol") or 0 for r in rows)
+        if vol:
+            items.append(("ปริมาณ (ล้านหุ้น)", f"{vol / 1e6:,.0f}", ""))
+    return "".join(f'<div><dt>{esc(k)}</dt><dd class="mono {c}">{v}</dd></div>' for k, v, c in items)
+
+
+def render_tiles(board: list[dict], rows: list[dict], data_date: date, intraday_at: str | None) -> str:
+    out = []
+    for lab in TILE_INDICES:
+        i = next((b for b in board if b["label"] == lab), None)
+        if not i:
+            continue
+        spark = [v for _, v in (i.get("spark") or [])]
+        up = (i.get("chg") or 0) >= 0
+        out.append(f'<div class="tile"><p class="tl">{esc(lab)}</p>'
+                   f'<p class="tv mono" data-k="t:{esc(lab)}" data-v="{i["close"]:.4f}">{i["close"]:,.2f}</p>'
+                   f'{fmt_chg(i.get("chg"), i.get("pct"))}{mini_spark(spark, up)}</div>')
+    if rows:
+        total = sum(r["value"] for r in rows)
+        hist = TURNOVER_DATA or {}
+        series = [hist[k]["value"] for k in sorted(hist) if k < data_date.isoformat()][-19:]
+        if intraday_at:
+            chg = f'<p class="tc mono">สะสมถึง {esc(intraday_at)}</p>'
+        else:
+            prev = sum(r.get("pvalue") or 0 for r in rows)
+            chg = fmt_chg(total - prev, (total / prev - 1) * 100, 0) if prev else fmt_chg(None, None)
+        prevs = series[-1] if series else None
+        out.append(f'<div class="tile"><p class="tl">มูลค่าซื้อขาย</p>'
+                   f'<p class="tv mono">{total:,.0f}<small>ล้านบาท</small></p>{chg}'
+                   f'{mini_spark(series + [total], prevs is None or total >= prevs) if not intraday_at else mini_spark(series, True)}</div>')
+    return "".join(out)
+
+
 def render_page(top, indices, data_date, now, fresh, news, base, articles=None, live=None, movers=None,
                 board=None, board_top=None, board_rows=None) -> str:
     idx = live or next((i for i in indices if i["label"] == "SET"), None)
@@ -1457,10 +1771,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
             parts = [f'ล่าสุด {thai_date(idx["date"])}{at}']
         else:
             parts = [f'ราคาปิด {thai_date(idx["date"])}']
-        if ok(idx["high"]) and ok(idx["low"]):
-            parts.append(f'สูงสุด {idx["high"]:,.2f} · ต่ำสุด {idx["low"]:,.2f}')
-        if idx["prev"]:
-            parts.append(f'ปิดวันก่อน {idx["prev"]:,.2f}')
+        parts.append("ข้อมูลจาก Yahoo Finance มูลค่าและปริมาณซื้อขายเป็นค่าประมาณจากหุ้นที่ติดตาม")
         meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
         rng = ""
@@ -1534,7 +1845,11 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         if "{{" + k + "}}" not in tpl:
             print(f"คำเตือน: template.html ไม่มีช่อง {{{{{k}}}}} ไฟล์ใน repo อาจเป็นเวอร์ชันเก่า ควรแทนที่ด้วยไฟล์ล่าสุด",
                   file=sys.stderr)
-    global SNAPSHOT
+    global SNAPSHOT, TURNOVER_DATA
+    TURNOVER_DATA = load_turnover()
+    if fresh:  # มูลค่าซื้อขายรวมของวันที่ปิดตลาดแล้ว เก็บไว้วาดกราฟย้อนหลัง
+        TURNOVER_DATA[data_date.isoformat()] = {"value": round(sum(r["value"] for r in fresh), 1),
+                                               "vol": round(sum(r.get("vol") or 0 for r in fresh) / 1e6, 2)}
     sidx = next((i for i in indices if i["label"] == "SET"), None)
     summary_html = render_summary(top, sidx, fresh, data_date)
     lead = re.search(r'<div class="card sumtxt"><p>(.*?)</p>', summary_html)
@@ -1546,8 +1861,12 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
-        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_spark(idx),
+        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_chart(idx),
         "HEAT": render_heat(board_rows or fresh, board_note),
+        "STATS": render_stats(idx, board_rows or fresh),
+        "TOP_HEAD": TOP_HEAD.format(price="ราคาล่าสุด" if board_top else "ราคาปิด"),
+        "TILES": render_tiles(board or indices, board_rows or fresh, data_date,
+                              f'{live["time"]:%H:%M} น.' if board_rows and live and live.get("time") else None),
         "LIVE_DATE": idx["date"].isoformat() if idx and idx.get("date") else "",
         "LIVE_V": now.isoformat(timespec="seconds"),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
@@ -1567,7 +1886,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     LIVE = {"v": repl["LIVE_V"], "date": repl["LIVE_DATE"],
             **{k.lower(): repl[k] for k in ("HERO_LABEL", "INDEX_CLOSE", "INDEX_PILL", "INDEX_META", "INDEX_RANGE",
                                              "INDEX_CHART", "MOVERS", "ROWS", "INDEX_ROWS", "BREADTH", "BOARD_NOTE",
-                                             "HEAT", "TOP_N")}}
+                                             "HEAT", "TOP_N", "STATS", "TILES")}}
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
     return tpl
@@ -1735,6 +2054,8 @@ def main() -> int:
         except Exception as e:  # ถ้าดึงราคาล่าสุดไม่ได้ ส่วนหัวจะใช้ราคาปิดแทน
             print("คำเตือน: ดึงราคา SET ล่าสุดไม่ได้:", repr(e), file=sys.stderr)
             live = None
+        global NAMES
+        NAMES = load_names(fetch=not cached)
         hist = load_closes()
         for i in indices:  # ราคาปิดจากตารางรายวันของ Yahoo (ผ่าน closed_only แล้ว)
             if i["label"] == "SET":
@@ -1815,6 +2136,7 @@ def main() -> int:
     try:
         migrate_legacy()
         save_snapshot(SNAPSHOT, overwrite=not cached)
+        save_turnover(TURNOVER_DATA)
     except Exception as e:
         print("คำเตือน: เก็บสรุปตลาดย้อนหลังไม่ได้:", repr(e), file=sys.stderr)
     arch = load_archive()

@@ -453,6 +453,87 @@ header.site{background:linear-gradient(100deg,#04141A 0%,#062A2D 60%,#0A3D3B 100
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06141A;--card:#0B1F25;--low:#0E252B;--soft:#123037;--high:#16373E;--rule:#1E3D43;--line:#1E3D43;--mute:#A7BBB8;--hero:#06141A}}
 :root[data-theme="dark"] .card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),var(--card);border-color:rgba(160,220,212,.14)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),var(--card);border-color:rgba(160,220,212,.14)}}
+/* ส่วนบน: การ์ดดัชนีกว้าง + กราฟ + การ์ดดัชนีย่อย */
+.hero .wrap{grid-template-columns:minmax(0,1fr)!important}
+.hero .pulse{display:grid;gap:28px;padding:28px}
+@media(min-width:960px){.hero .pulse{grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:stretch}}
+.pl{display:flex;flex-direction:column;align-items:flex-start}
+.hero h1{font-size:15px;font-weight:500;color:var(--mute);margin:0}
+.hero .big{margin:6px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:20px 0 0;padding-top:20px;border-top:1px solid var(--rule);width:100%}
+.stats div{min-width:0}.stats dt{font-size:13px;color:var(--mute)}.stats dd{margin:2px 0 0;font-size:19px;font-weight:600;color:var(--fg)}
+.stats dd.u{color:var(--g)}.stats dd.d{color:var(--r)}
+.pl .asof{margin-top:auto;padding-top:16px;border-top:0;font-size:12.5px}
+.pr{display:flex;flex-direction:column;min-width:0}
+.chart{display:flex;flex-direction:column;height:100%}
+.ctabs{display:flex;gap:4px;align-self:flex-end;padding:4px;border-radius:12px;background:var(--low);border:1px solid var(--rule);margin-bottom:12px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.ctabs button{flex:none;font:500 13.5px var(--sans);color:var(--mute);background:none;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;transition:background var(--ease),color var(--ease)}
+.ctabs button:hover{color:var(--fg)}
+.ctabs button[aria-selected="true"]{background:var(--p);color:var(--on-p);font-weight:600}
+.cpanel{margin:0;flex:1;display:flex;flex-direction:column}
+.cpanel[hidden]{display:none}
+.cbox{position:relative;flex:1;min-height:220px;margin-right:52px}
+.cbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cg{stroke:var(--rule);stroke-width:1}.cb{stroke:var(--outline);stroke-width:1;stroke-dasharray:4 4}
+.cbox .dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.08),0 0 14px currentColor}
+.yl span{position:absolute;right:-52px;width:46px;text-align:right;transform:translateY(-50%);font-size:11.5px;color:var(--mute)}
+.cpanel figcaption{position:relative;height:18px;margin:8px 52px 0 0;font-size:11.5px;color:var(--mute)}
+.cpanel figcaption span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.cpanel figcaption span:first-child{transform:none}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tile{position:relative;overflow:hidden;border-radius:var(--r16);padding:18px 20px 56px;border:1px solid rgba(160,220,212,.18);background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tile .tl{margin:0;font-size:14px;color:var(--mute)}
+.tile .tv{margin:4px 0 2px;font-size:clamp(22px,2.4vw,30px);font-weight:600;color:var(--fg);letter-spacing:-.01em}
+.tile .tv small{font:500 13px var(--sans);color:var(--mute);margin-left:6px}
+.tile .tc{margin:0;font-size:13.5px;color:var(--mute)}
+.tile .msp{position:absolute;left:0;right:0;bottom:0;width:100%;height:48px}
+.hero .movers{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{padding:14px 14px 50px}.cbox{min-height:180px}}
+@media(max-width:600px){.hero .pulse{padding:20px;gap:20px}.stats dd{font-size:16px}.ctabs{align-self:stretch}.ctabs button{padding:7px 6px;flex:1 1 auto;white-space:nowrap;font-size:12.5px}}
+/* ตาราง Top 10 แบบใหม่ */
+.thead2{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px}
+.thead2 h2{margin:0}.thead2 .hint{margin:0;font-size:13px;color:var(--mute)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card.ttop{padding:0;overflow:hidden;margin-bottom:24px}
+.ttop .scroll{border:0;border-radius:0;margin:0}
+table.top.sortable{font-size:15px}
+table.top.sortable thead th{background:var(--low);padding:0;border-bottom:1px solid var(--rule)}
+table.top.sortable thead button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 18px;font:600 13px var(--sans);color:var(--mute);cursor:pointer;text-align:inherit}
+table.top.sortable thead button:hover{color:var(--fg)}
+table.top.sortable thead button:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
+table.top.sortable thead button[aria-sort]{color:var(--p)}
+table.top.sortable thead button[aria-sort="descending"]::after{content:" ↓"}table.top.sortable thead button[aria-sort="ascending"]::after{content:" ↑"}
+table.top.sortable td,table.top.sortable tbody th{padding:14px 18px;vertical-align:middle}
+table.top.sortable tbody tr{transition:background var(--ease)}
+table.top.sortable tbody tr:hover{background:var(--low)}
+table.top.sortable .rk{color:var(--mute);width:1%}
+table.top.sortable .sym b{display:block;font-weight:700;font-size:15.5px;letter-spacing:.01em}
+table.top.sortable .sym .cn{display:block;font-weight:400;font-size:13px;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.chb{display:inline-block;padding:5px 12px;border-radius:8px;font-size:13.5px;font-weight:600;min-width:92px;text-align:center;background:var(--soft);color:var(--mute)}
+.chb.u{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}.chb.d{background:color-mix(in srgb,var(--r) 13%,transparent);color:var(--r)}
+table.top.sortable .sub{display:none}
+table.top.sortable .val{white-space:nowrap}
+table.top.sortable .val span{display:inline-block;min-width:64px}
+.vb{display:inline-block;vertical-align:middle;width:90px;height:6px;margin-left:12px;border-radius:999px;background:var(--soft);overflow:hidden}
+.vb i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pc),var(--p))}
+@media(max-width:860px){table.top.sortable .vol{display:none}.vb{width:60px;margin-left:8px}}
+@media(max-width:600px){
+#stocks .card.ttop{padding:0}
+table.top.sortable thead th{white-space:normal;vertical-align:bottom;line-height:1.3}
+table.top.sortable thead th:last-child button{padding-right:12px}
+table.top.sortable{font-size:13px}
+table.top.sortable .rk{font-size:12px}
+table.top.sortable thead th:nth-child(1) button{padding-left:12px}
+table.top.sortable thead button{padding:10px 4px;font-size:11.5px}
+table.top.sortable td,table.top.sortable tbody th{padding:11px 4px}
+table.top.sortable tr>:first-child{padding-left:12px}table.top.sortable tr>:last-child{padding-right:12px}
+table.top.sortable tr>:nth-child(4){display:table-cell}
+table.top.sortable .sym b{font-size:13.5px}table.top.sortable .sym .cn{font-size:11px;max-width:96px}
+.chb{min-width:0;padding:3px 6px;font-size:11.5px}
+table.top.sortable .sub{display:block;font-size:11px;margin-top:3px;font-weight:500}
+table.top.sortable .val span{min-width:0;display:block}
+.vb{display:block;width:100%;max-width:70px;margin:5px 0 0 auto;height:4px}
+}
 </style>
 </head>
 <body>
@@ -477,13 +558,17 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </script>
 <div class="hero" id="market"><div class="wrap">
 <article class="pulse">
+<div class="pl">
 <div class="mstat" id="mstat" data-date="{{LIVE_DATE}}" data-v="{{LIVE_V}}" role="status" aria-live="polite"><i></i><span>สถานะตลาด</span></div>
-<div class="ptop"><h1 id="lv-label">{{HERO_LABEL}}</h1><span id="lv-pill">{{INDEX_PILL}}</span></div>
+<h1 id="lv-label">{{HERO_LABEL}}</h1>
 <div class="big mono" id="lv-close">{{INDEX_CLOSE}}</div>
-<div id="lv-chart">{{INDEX_CHART}}</div>
-<div id="lv-range">{{INDEX_RANGE}}</div>
+<span id="lv-pill">{{INDEX_PILL}}</span>
+<dl class="stats" id="lv-stats">{{STATS}}</dl>
 <p class="asof" id="lv-meta">{{INDEX_META}}</p>
+</div>
+<div class="pr" id="lv-chart">{{INDEX_CHART}}</div>
 </article>
+<div class="tiles" id="lv-tiles">{{TILES}}</div>
 <aside class="movers" id="lv-movers" aria-label="หุ้นขึ้นสูงสุดและลงมากสุด">
 {{MOVERS}}
 </aside>
@@ -496,17 +581,17 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </section>
 
 <section id="stocks" aria-labelledby="stocks-h">
-<div class="cols2">
-<div class="card">
-<h2 id="stocks-h">{{TOP_N}} อันดับหุ้นมูลค่าซื้อขายสูงสุด</h2>
-<div class="scroll"><table class="top">
-<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด <span class="lv-note">{{BOARD_NOTE}}</span></caption>
-<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคา</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>
+<div class="thead2"><h2 id="stocks-h">หุ้นที่มีมูลค่าซื้อขายสูงสุด {{TOP_N}} อันดับ</h2><p class="hint">กดหัวคอลัมน์เพื่อเรียงลำดับ · <span class="lv-note">{{BOARD_NOTE}}</span></p></div>
+<div class="card ttop">
+<div class="scroll"><table class="top sortable">
+<caption class="vh">หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด</caption>
+{{TOP_HEAD}}
 <tbody id="lv-rows">
 {{ROWS}}
 </tbody>
 </table></div>
 </div>
+<div class="cols2">
 <div class="card g" id="indices">
 <h2 id="indices-h">ดัชนีตลาดหลักทรัพย์</h2>
 <div class="scroll"><table class="idxt">
@@ -516,8 +601,8 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 {{INDEX_ROWS}}
 </tbody>
 </table></div>
-<div id="lv-breadth">{{BREADTH}}</div>
 </div>
+<div class="card"><h2>ภาพรวมหุ้นวันนี้</h2><div id="lv-breadth">{{BREADTH}}</div></div>
 </div>
 <p class="note"><span class="lv-note">{{BOARD_NOTE}}</span> ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
@@ -830,8 +915,8 @@ function status(){var n=bkk(),m=n.m,c="",t;
  st.className="mstat"+(c?" "+c:"");st.querySelector("span").textContent=t;return c}
 status();setInterval(status,30000);
 if(!window.fetch||!document.querySelector)return;
-var box={label:"lv-label",pill:"lv-pill",close:"lv-close",chart:"lv-chart",range:"lv-range",meta:"lv-meta",movers:"lv-movers",rows:"lv-rows",idx:"lv-idx",breadth:"lv-breadth",heat:"lv-heat"};
-var key={label:"hero_label",pill:"index_pill",close:"index_close",chart:"index_chart",range:"index_range",meta:"index_meta",movers:"movers",rows:"rows",idx:"index_rows",breadth:"breadth",heat:"heat"};
+var box={label:"lv-label",pill:"lv-pill",close:"lv-close",chart:"lv-chart",stats:"lv-stats",tiles:"lv-tiles",meta:"lv-meta",movers:"lv-movers",rows:"lv-rows",idx:"lv-idx",breadth:"lv-breadth",heat:"lv-heat"};
+var key={label:"hero_label",pill:"index_pill",close:"index_close",chart:"index_chart",stats:"stats",tiles:"tiles",meta:"index_meta",movers:"movers",rows:"rows",idx:"index_rows",breadth:"breadth",heat:"heat"};
 var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 function num(el){return parseFloat(el.getAttribute("data-v")||String(el.textContent).replace(/[^0-9.\-]/g,""))}
 function snap(){var o={};document.querySelectorAll("[data-k]").forEach(function(e){o[e.getAttribute("data-k")]=num(e)});return o}
@@ -841,12 +926,40 @@ function apply(d){var old=snap(),oc=num(document.getElementById("lv-close"));
  document.querySelectorAll(".lv-note").forEach(function(e){if(d.board_note)e.innerHTML=d.board_note});
  var ce=document.getElementById("lv-close"),nc=num(ce);if(isFinite(oc)&&isFinite(nc)&&oc!==nc)flash(ce,nc>oc);
  document.querySelectorAll("[data-k]").forEach(function(e){var k=e.getAttribute("data-k"),a=old[k],b=num(e);if(a!==undefined&&isFinite(a)&&isFinite(b)&&a!==b)flash(e.closest("tr")?e.parentNode:e,b>a)});
+ if(window.setRange&&window.curRange)window.setRange(window.curRange);
+ if(window.resortTop)window.resortTop();
  st.dataset.date=d.date||st.dataset.date;st.dataset.v=d.v;status()}
 var busy=false;
 function poll(){if(busy||document.hidden)return;busy=true;
  fetch("live.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v&&d.v!==st.dataset.v)apply(d)}).catch(function(){}).then(function(){busy=false})}
 setInterval(poll,60000);document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
 setTimeout(poll,4000);
+})();
+</script>
+<script>
+/* ปุ่มเลือกช่วงเวลาของกราฟ */
+(function(){
+window.setRange=function(r){var c=document.querySelector("#lv-chart .chart");if(!c)return;
+ var ok=c.querySelector('.cpanel[data-r="'+r+'"]');if(!ok)return;window.curRange=r;
+ c.querySelectorAll(".cpanel").forEach(function(p){p.hidden=p.getAttribute("data-r")!==r});
+ c.querySelectorAll(".ctabs button").forEach(function(b){b.setAttribute("aria-selected",b.getAttribute("data-r")===r?"true":"false")})};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".ctabs button");if(b)window.setRange(b.getAttribute("data-r"))});
+})();
+</script>
+<script>
+/* เรียงลำดับตาราง Top 10 เมื่อกดหัวคอลัมน์ */
+(function(){
+var t=document.querySelector("table.top.sortable");if(!t)return;
+var cur={c:5,dir:-1};
+function val(tr,c){var v=tr.children[c].getAttribute("data-s");var n=parseFloat(v);return isNaN(n)?v:n}
+function sort(){var tb=t.tBodies[0],rows=[].slice.call(tb.rows);
+ rows.sort(function(a,b){var x=val(a,cur.c),y=val(b,cur.c);return (x<y?-1:x>y?1:0)*cur.dir});
+ rows.forEach(function(r){tb.appendChild(r)});
+ t.querySelectorAll("thead button").forEach(function(b){var c=+b.getAttribute("data-c");
+  if(c===cur.c)b.setAttribute("aria-sort",cur.dir>0?"ascending":"descending");else b.removeAttribute("aria-sort")})}
+window.resortTop=function(){t=document.querySelector("table.top.sortable");if(t&&!(cur.c===5&&cur.dir===-1))sort()};
+t.addEventListener("click",function(e){var b=e.target.closest("thead button");if(!b)return;var c=+b.getAttribute("data-c");
+ if(c===cur.c)cur.dir=-cur.dir;else{cur.c=c;cur.dir=(c<=1)?1:-1}sort()});
 })();
 </script>
 </body>
