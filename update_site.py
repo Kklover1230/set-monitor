@@ -600,6 +600,36 @@ def art_url(a: dict) -> str:
     return f"articles/{a['slug']}/"
 
 
+def tag_slug(t: str) -> str:
+    """ชื่อโฟลเดอร์ของหน้าแท็ก เช่น "มือใหม่" -> articles/tag/มือใหม่/"""
+    return re.sub(r"[\s/\\?#%&\"'<>]+", "-", t.strip().lower()).strip("-") or "tag"
+
+
+def tag_url(t: str) -> str:
+    from urllib.parse import quote
+    return f"articles/tag/{quote(tag_slug(t))}/"
+
+
+def tag_list(tags: list[str], prefix: str, label: str = "แท็ก", current: str | None = None) -> str:
+    if not tags:
+        return ""
+    lis = "".join(
+        f'<li><a href="{prefix}{tag_url(t)}"'
+        + (' aria-current="page"' if current is not None and tag_slug(t) == tag_slug(current) else "")
+        + f'>#{esc(t)}</a></li>' for t in tags)
+    return f'<ul class="tags" aria-label="{label}">{lis}</ul>'
+
+
+def all_tags(articles: list[dict]) -> list[str]:
+    """แท็กทั้งหมด เรียงตามจำนวนบทความมากไปน้อย (ไม่ซ้ำ ไม่สนตัวพิมพ์ใหญ่เล็ก)"""
+    count, name = {}, {}
+    for a in articles:
+        for t in a["tags"]:
+            k = tag_slug(t)
+            count[k] = count.get(k, 0) + 1
+            name.setdefault(k, t)
+    return [name[k] for k in sorted(count, key=lambda k: (-count[k], name[k]))]
+
 def art_card(a: dict, prefix: str, h: str = "h3") -> str:
     img = (f'<img src="{esc(media(a["cover"], prefix))}" alt="" loading="lazy" width="1200" height="630">'
            if a["cover"] else '<span class="ph" aria-hidden="true"></span>')
@@ -662,8 +692,7 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
     body = a["body"].replace('src="/images/', f'src="{pre}images/').replace('href="/images/', f'href="{pre}images/')
     cover = (f'<img class="cover" src="{esc(media(a["cover"], pre))}" alt="{esc(a["cover_alt"])}" width="1200" height="630">'
              if a["cover"] else "")
-    tags = ('<ul class="tags" aria-label="แท็ก">' + "".join(f"<li>{esc(t)}</li>" for t in a["tags"]) + "</ul>"
-            if a["tags"] else "")
+    tags = tag_list(a["tags"], pre)
     others = [o for o in articles if o["slug"] != a["slug"]][:3]
     more = ""
     if others:
@@ -682,12 +711,21 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
     })
 
 
-def render_articles_index(articles: list[dict], news: list[dict], now: datetime, base: str) -> str:
-    pre = "../"
-    url = base + "articles/" if base else ""
-    title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่ | {SITE_NAME}"
-    desc = ("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย"
-            + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
+def render_articles_index(articles: list[dict], news: list[dict], now: datetime, base: str,
+                          tag: str | None = None, every: list[dict] | None = None) -> str:
+    """หน้ารวมบทความ (tag=None) หรือหน้ารวมบทความของแท็กหนึ่ง (articles/tag/<แท็ก>/)"""
+    pre = "../../../" if tag else "../"
+    every = every or articles
+    if tag:
+        url = base + tag_url(tag) if base else ""
+        title = f"บทความแท็ก {tag} ({len(articles)} บทความ) | {SITE_NAME}"
+        desc = (f"รวมบทความหุ้นไทยในหัวข้อ {tag} ทั้งหมด {len(articles)} บทความ"
+                + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
+    else:
+        url = base + "articles/" if base else ""
+        title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่ | {SITE_NAME}"
+        desc = ("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย"
+                + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
     graph = [{"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
               **({"url": url} if url else {})}]
@@ -695,15 +733,26 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
         graph.append({"@type": "ItemList", "itemListElement": [
             {"@type": "ListItem", "position": n + 1, "name": a["title"],
              **({"url": base + art_url(a)} if base else {})} for n, a in enumerate(articles)]})
+    if tag and base:
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
+            {"@type": "ListItem", "position": 2, "name": "บทความ", "item": base + "articles/"},
+            {"@type": "ListItem", "position": 3, "name": f"แท็ก {tag}", "item": url}]})
     body = ('<div class="artgrid">' + "".join(art_card(a, pre, "h2") for a in articles) + "</div>" if articles
             else '<p class="note">ยังไม่มีบทความ</p>')
+    chips = tag_list(all_tags(every), pre, "แท็กทั้งหมด", tag)
+    if chips:
+        chips = chips.replace('class="tags"', 'class="tags tagnav"', 1)
     return fill((ROOT / "article_page.html").read_text(encoding="utf-8"), {
         "STYLE": shared_style(), "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon,
         "OG_TYPE": "website", "OG_EXTRA": '<meta name="twitter:card" content="summary">',
         "JSONLD": ld_dump({"@context": "https://schema.org", "@graph": graph}),
-        "ROOT": pre, "H1": "บทความหุ้นไทย",
-        "CRUMB": f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">บทความ</span>',
-        "LEAD": '<p class="lead">ความรู้การลงทุนหุ้นไทย เรียงจากบทความใหม่ล่าสุด</p>',
+        "ROOT": pre, "H1": f"บทความแท็ก #{esc(tag)}" if tag else "บทความหุ้นไทย",
+        "CRUMB": (f'<a href="{pre}">SET Monitor</a> › <a href="{pre}articles/">บทความ</a> › '
+                  f'<span aria-current="page">แท็ก {esc(tag)}</span>') if tag else
+                 f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">บทความ</span>',
+        "LEAD": (f'<p class="lead">บทความในหัวข้อ {esc(tag)} ทั้งหมด {len(articles)} บทความ เรียงจากใหม่ล่าสุด</p>' if tag
+                 else '<p class="lead">ความรู้การลงทุนหุ้นไทย เรียงจากบทความใหม่ล่าสุด</p>') + chips,
         "BODY": f'<section aria-label="รายการบทความ" style="padding-top:12px">{body}</section>',
         "FOOTER_NAV": footer_nav(pre, news),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)", "UPDATED_ISO": now.isoformat(timespec="minutes"),
@@ -1263,6 +1312,14 @@ def main() -> int:
         (folder / "index.html").write_text(render_article(a, articles, news, now, base), encoding="utf-8")
         if base:
             urls.append((base + art_url(a), a["date"].date()))
+    for t in all_tags(articles):
+        tagged = [a for a in articles if tag_slug(t) in {tag_slug(x) for x in a["tags"]}]
+        folder = out / "articles" / "tag" / tag_slug(t)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(
+            render_articles_index(tagged, news, now, base, tag=t, every=articles), encoding="utf-8")
+        if base:
+            urls.append((base + tag_url(t), tagged[0]["date"].date()))
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
     if (ROOT / "admin").is_dir():
