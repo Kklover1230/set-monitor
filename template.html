@@ -536,6 +536,11 @@ table.top.sortable .val span{min-width:0;display:block}
 }
 /* ภาพรวมตามกลุ่มอุตสาหกรรม */
 .sectors{margin-top:4px}
+.secard{display:flex;flex-direction:column}
+.secard #lv-sectors,.secard .sectors{flex:1;display:flex;flex-direction:column}
+.secard .sectors ul{flex:1;display:flex;flex-direction:column}
+.secard .sectors li{flex:1;padding:12px 0;min-height:56px}
+.secard .sectors .note{margin-top:12px}
 .sectors h3{margin:0 0 8px;font-size:15px;font-weight:600}
 .sectors ul{list-style:none;margin:0;padding:0}
 .sectors li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 62px;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 50%,transparent)}
@@ -616,7 +621,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </table></div>
 <div id="lv-breadth">{{BREADTH}}</div>
 </div>
-<div class="card"><h2>ภาพรวมตามกลุ่มอุตสาหกรรม</h2><div id="lv-sectors">{{SECTORS}}</div></div>
+<div class="card secard"><h2>ภาพรวมตามกลุ่มอุตสาหกรรม</h2><div id="lv-sectors">{{SECTORS}}</div></div>
 </div>
 <p class="note"><span class="lv-note">{{BOARD_NOTE}}</span> ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
