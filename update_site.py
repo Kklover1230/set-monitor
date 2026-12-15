@@ -1361,7 +1361,7 @@ def render_sectors(rows: list[dict]) -> str:
         stats.append((g, sum(r["pct"] * r["value"] for r in rs) / v, v,
                       sum(1 for r in rs if r["chg"] > 0), sum(1 for r in rs if r["chg"] < 0), len(rs)))
     if len(stats) < 3:
-        return ""
+        return '<p class="note">ยังไม่มีข้อมูลกลุ่มอุตสาหกรรม ระบบจะเพิ่มให้หลังดึงรายชื่อบริษัทจาก SET ในรอบถัดไป</p>'
     stats.sort(key=lambda x: x[1], reverse=True)
     mx = max(abs(x[1]) for x in stats) or 1
     out = []
@@ -1372,7 +1372,7 @@ def render_sectors(rows: list[dict]) -> str:
         out.append(f'<li><span class="sn">{esc(g)}<small>ขึ้น {up} · ลง {dn} · {v:,.0f} ล้านบาท</small></span>'
                    f'<span class="sbar" aria-hidden="true">{bar}</span>'
                    f'<span class="sp mono {c}">{sign(p)}{abs(p):.2f}%</span></li>')
-    return ('<div class="sectors"><h3>ตามกลุ่มอุตสาหกรรม</h3><ul>' + "".join(out) + '</ul>'
+    return ('<div class="sectors"><ul>' + "".join(out) + '</ul>'
             '<p class="note">% เฉลี่ยถ่วงน้ำหนักด้วยมูลค่าซื้อขายของหุ้นในกลุ่ม</p></div>')
 
 
@@ -1390,7 +1390,6 @@ def render_breadth(fresh: list[dict]) -> str:
         f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>ไม่เปลี่ยน {flat}</span>'
         f'<span class="d">ลง {down}</span></div>'
         f'<p class="note">มูลค่าซื้อขายรวมโดยประมาณของหุ้นที่ติดตาม {total:,.0f} ล้านบาท</p></div>'
-        + render_sectors(fresh)
     )
 
 
@@ -1938,7 +1937,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "LIVE_V": now.isoformat(timespec="seconds"),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
-        "BREADTH": render_breadth(board_rows or fresh), "BOARD_NOTE": board_note,
+        "BREADTH": render_breadth(board_rows or fresh), "SECTORS": render_sectors(board_rows or fresh), "BOARD_NOTE": board_note,
         "SUMMARY": summary_html,
         "OG_IMAGE": og_image_tags(base, OG_DEFAULT, "SET Monitor ราคาหุ้น SET วันนี้ สรุปตลาด ข่าวหุ้นไทย"),
         "CALC_LINK": "stock-return-calculator/", "SAV_LINK": "savings-calculator/",
@@ -1953,7 +1952,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     LIVE = {"v": repl["LIVE_V"], "date": repl["LIVE_DATE"],
             **{k.lower(): repl[k] for k in ("HERO_LABEL", "INDEX_CLOSE", "INDEX_PILL", "INDEX_META", "INDEX_RANGE",
                                              "INDEX_CHART", "MOVERS", "ROWS", "INDEX_ROWS", "BREADTH", "BOARD_NOTE",
-                                             "HEAT", "TOP_N", "STATS", "TILES")}}
+                                             "HEAT", "TOP_N", "STATS", "TILES", "SECTORS")}}
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
     return tpl

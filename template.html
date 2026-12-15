@@ -535,7 +535,7 @@ table.top.sortable .val span{min-width:0;display:block}
 .vb{display:block;width:100%;max-width:70px;margin:5px 0 0 auto;height:4px}
 }
 /* ภาพรวมตามกลุ่มอุตสาหกรรม */
-.sectors{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.sectors{margin-top:4px}
 .sectors h3{margin:0 0 8px;font-size:15px;font-weight:600}
 .sectors ul{list-style:none;margin:0;padding:0}
 .sectors li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 62px;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 50%,transparent)}
@@ -614,8 +614,9 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 {{INDEX_ROWS}}
 </tbody>
 </table></div>
+<div id="lv-breadth">{{BREADTH}}</div>
 </div>
-<div class="card"><h2>ภาพรวมหุ้นวันนี้</h2><div id="lv-breadth">{{BREADTH}}</div></div>
+<div class="card"><h2>ภาพรวมตามกลุ่มอุตสาหกรรม</h2><div id="lv-sectors">{{SECTORS}}</div></div>
 </div>
 <p class="note"><span class="lv-note">{{BOARD_NOTE}}</span> ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
@@ -928,8 +929,8 @@ function status(){var n=bkk(),m=n.m,c="",t;
  st.className="mstat"+(c?" "+c:"");st.querySelector("span").textContent=t;return c}
 status();setInterval(status,30000);
 if(!window.fetch||!document.querySelector)return;
-var box={label:"lv-label",pill:"lv-pill",close:"lv-close",chart:"lv-chart",stats:"lv-stats",tiles:"lv-tiles",meta:"lv-meta",movers:"lv-movers",rows:"lv-rows",idx:"lv-idx",breadth:"lv-breadth",heat:"lv-heat"};
-var key={label:"hero_label",pill:"index_pill",close:"index_close",chart:"index_chart",stats:"stats",tiles:"tiles",meta:"index_meta",movers:"movers",rows:"rows",idx:"index_rows",breadth:"breadth",heat:"heat"};
+var box={label:"lv-label",pill:"lv-pill",close:"lv-close",chart:"lv-chart",stats:"lv-stats",tiles:"lv-tiles",meta:"lv-meta",movers:"lv-movers",sectors:"lv-sectors",rows:"lv-rows",idx:"lv-idx",breadth:"lv-breadth",heat:"lv-heat"};
+var key={label:"hero_label",pill:"index_pill",close:"index_close",chart:"index_chart",stats:"stats",tiles:"tiles",meta:"index_meta",movers:"movers",sectors:"sectors",rows:"rows",idx:"index_rows",breadth:"breadth",heat:"heat"};
 var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 function num(el){return parseFloat(el.getAttribute("data-v")||String(el.textContent).replace(/[^0-9.\-]/g,""))}
 function snap(){var o={};document.querySelectorAll("[data-k]").forEach(function(e){o[e.getAttribute("data-k")]=num(e)});return o}
