@@ -187,9 +187,14 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 .calm h2::before{width:4px;height:20px;box-shadow:none;border-radius:2px}
 /* บทความ */
 .artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+#articles .artgrid{grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){#articles .artgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){#articles .artgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.artcard .ph{display:block;aspect-ratio:1200/630;background:var(--hero);position:relative;padding:0}
+.artcard .ph::before{content:"";position:absolute;left:20px;bottom:20px;width:28px;height:28px;background:var(--y);box-shadow:10px 10px 0 var(--g)}
 .artcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r8);overflow:hidden;text-decoration:none}
 .artcard:hover{border-color:var(--g)}
-.artcard img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:var(--soft)}
+.artcard img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;background:var(--soft)}
 .artcard div{padding:14px 16px 16px}
 .artcard h3{margin:0 0 6px;font-size:18px}
 .artcard p{margin:0;color:var(--mute);font-size:15px}
@@ -259,6 +264,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 <p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
 
+{{ARTICLES}}
 <section id="calculator" aria-labelledby="calc-h">
 <h2 id="calc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h2>
 <p class="lede">คำนวณกำไรขาดทุนสุทธิหลังค่าคอมมิชชัน VAT และภาษีเงินปันผล พร้อมผลตอบแทนต่อปีและราคาเสมอทุน</p>
@@ -288,7 +294,6 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
 </section>
 
-{{ARTICLES}}
 <section id="news" aria-labelledby="news-h">
 <h2 id="news-h">ข่าวหุ้นไทยล่าสุด</h2>
 {{NEWS_NAV}}
