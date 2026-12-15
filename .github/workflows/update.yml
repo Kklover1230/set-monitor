@@ -4,24 +4,29 @@ on:
   push:
     branches: [main, master]   # แก้ไฟล์แล้ว Commit จะสร้างหน้าเว็บใหม่ทันที
   schedule:
-    # เวลา GitHub เป็น UTC: 09:45 UTC = 16:45 น. เวลาไทย (จันทร์–ศุกร์)
+    # เวลา GitHub เป็น UTC: 09:45 UTC = 16:45 น. เวลาไทย (จันทร์–ศุกร์) อัปเดตทั้งราคาหุ้นและข่าว
     - cron: "45 9 * * 1-5"
-    # รอบสำรอง 17:30 น. เผื่อ Yahoo ส่งข้อมูลล่าช้า หรือรอบแรกถูกเลื่อน
-    - cron: "30 10 * * 1-5"
-  workflow_dispatch:   # กดรันเองได้จากแท็บ Actions
+    # รอบสำรอง 17:35 น. เผื่อ Yahoo ส่งข้อมูลล่าช้า หรือรอบแรกถูกเลื่อน
+    - cron: "35 10 * * 1-5"
+    # ทุก 10 นาที: อัปเดตเฉพาะข่าว 6 หมวด (ใช้ข้อมูลหุ้นที่เก็บไว้จากรอบเต็มล่าสุด)
+    - cron: "*/10 * * * *"
+  workflow_dispatch:   # กดรันเองได้จากแท็บ Actions (อัปเดตทั้งหมด)
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# ไม่ยกเลิกรอบที่กำลังรัน เพื่อไม่ให้รอบอัปเดตราคาปิดถูกตัดกลางคัน
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NEWS_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -29,7 +34,27 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python update_site.py
+      - name: โหลดข้อมูลหุ้นที่เก็บไว้ (เฉพาะรอบอัปเดตข่าว)
+        id: restore
+        if: env.NEWS_ONLY == 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: cache/market.json
+          key: market-none
+          restore-keys: market-
+      - name: สร้างหน้าเว็บ
+        run: |
+          if [ "$NEWS_ONLY" = "true" ]; then
+            python update_site.py --news-only
+          else
+            python update_site.py
+          fi
+      - name: เก็บข้อมูลหุ้นไว้ใช้ในรอบอัปเดตข่าว
+        if: env.NEWS_ONLY != 'true' || steps.restore.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v5
+        with:
+          path: cache/market.json
+          key: market-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
