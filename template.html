@@ -170,6 +170,16 @@ input:focus,select:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px
 .res div:last-child{border-bottom:0}
 .res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;text-align:right}
 
+.sbar{margin:16px 0 0}
+.sbar svg{display:block;width:100%;height:160px}
+.sbar .sd{fill:var(--pc);opacity:.35}.sbar .sg{fill:var(--p)}
+.sbar figcaption{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.slegend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:8px 0 12px}
+.slegend span{display:inline-flex;align-items:center;gap:6px}
+.slegend span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--p)}
+.slegend .ld::before{background:var(--pc);opacity:.35}
+#s-result{background:var(--low)}
+#s-result .adv .scroll{margin-top:10px}
 /* ข่าว */
 .menubar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 24px;padding-bottom:2px}
 .menubar::-webkit-scrollbar{display:none}
@@ -281,7 +291,7 @@ nav.main a:last-child{border-bottom:0}
 <header class="site"><div class="wrap">
 <a class="logo" href="./" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav"><i aria-hidden="true"></i>เมนู</button>
-<nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#news">ข่าวหุ้น</a><a href="articles/">บทความ</a><a href="#guide">คู่มือ</a></nav>
+<nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#savings">คำนวณเงินออม</a><a href="#news">ข่าวหุ้น</a><a href="articles/">บทความ</a><a href="#guide">คู่มือ</a></nav>
 <button class="tbtn" id="theme" type="button" aria-label="สลับธีมสว่างหรือมืด" title="สลับธีม"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 
@@ -369,6 +379,86 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง รายการหุ้นและราคาล่าสุดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม</p>
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
 </section>
+
+<section id="savings" aria-labelledby="sav-h">
+<h2 id="sav-h">เครื่องคิดเลขเงินออมและการลงทุนรายเดือน</h2>
+<p class="lede">ใส่เงินต้น เงินออมต่อเดือน ผลตอบแทนที่คาดหวัง และจำนวนปี เพื่อดูว่าเงินจะเติบโตเป็นเท่าไรเมื่อทบต้นทุกเดือน</p>
+<div class="cols2 calc">
+<form class="card" id="sav" autocomplete="off">
+<div class="fgrid">
+<div class="fld"><label for="s-init">เงินต้นเริ่มต้น (บาท)</label><input id="s-init" type="number" inputmode="decimal" min="0" step="any" value="10000"></div>
+<div class="fld"><label for="s-month">ออมเพิ่มทุกเดือน (บาท)</label><input id="s-month" type="number" inputmode="decimal" min="0" step="any" value="3000"></div>
+<div class="fld"><label for="s-rate">ผลตอบแทนคาดหวัง (% ต่อปี)</label><input id="s-rate" type="number" inputmode="decimal" step="any" value="6"></div>
+<div class="fld"><label for="s-years">ระยะเวลา (ปี)</label><input id="s-years" type="number" inputmode="numeric" min="1" max="60" step="1" value="10"></div>
+</div>
+<details class="adv"><summary>ตั้งค่าเพิ่มเติม</summary>
+<div class="fgrid">
+<div class="fld"><label for="s-step">เพิ่มเงินออมรายเดือนทุกปี (%)</label><input id="s-step" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+<div class="fld"><label for="s-inf">เงินเฟ้อ (% ต่อปี)</label><input id="s-inf" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+</div>
+<p class="note">ใส่เงินเฟ้อเพื่อดูมูลค่าเงินปลายทางเทียบกับค่าเงินวันนี้ ใส่ 0 ถ้าไม่ต้องการคิด</p>
+</details>
+<p class="note">ตัวอย่างผลตอบแทนอ้างอิง: เงินฝากประจำราว 1–2% ต่อปี กองทุนตราสารหนี้ราว 2–3% หุ้นระยะยาวผันผวนสูงและไม่รับประกันผลตอบแทน</p>
+</form>
+<div class="card" id="s-result" aria-live="polite"><h3>เงินออมเมื่อครบกำหนด</h3><p class="note">กรอกข้อมูลแล้วผลจะแสดงที่นี่ทันที</p></div>
+</div>
+<p class="note">คำนวณแบบทบต้นรายเดือน ฝากเงินต้นงวดทุกต้นเดือน เป็นการประมาณเพื่อการศึกษา ไม่รวมภาษีและค่าธรรมเนียม ผลตอบแทนจริงขึ้นลงได้</p>
+</section>
+<script>
+(function(){
+var f=document.getElementById("sav");if(!f)return;
+var $=function(i){return document.getElementById(i)};
+function n(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
+function b(x){return Math.round(x).toLocaleString("en-US")}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var NS="http://www.w3.org/2000/svg";
+function sv(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+function calc(p){
+var r=Math.pow(1+p.rate/100,1/12)-1,bal=p.init,dep=p.init,m=p.month,rows=[];
+for(var y=1;y<=p.years;y++){
+for(var i=0;i<12;i++){bal=(bal+m)*(1+r);dep+=m}
+rows.push({y:y,bal:bal,dep:dep});m*=1+p.step/100}
+return rows}
+function draw(){
+var box=$("s-result");box.textContent="";
+box.appendChild(el("h3",null,"เงินออมเมื่อครบกำหนด"));
+var p={init:Math.max(n("s-init",0),0),month:Math.max(n("s-month",0),0),rate:n("s-rate",0),years:Math.min(Math.max(Math.round(n("s-years",0)),0),60),step:Math.max(n("s-step",0),0),inf:Math.max(n("s-inf",0),0)};
+if(!(p.years>0)||!(p.init>0||p.month>0)||p.rate<=-100){box.appendChild(el("p","note","กรอกเงินต้นหรือเงินออมต่อเดือน และจำนวนปี แล้วผลจะแสดงที่นี่ทันที"));return}
+var rows=calc(p),last=rows[rows.length-1],gain=last.bal-last.dep;
+box.appendChild(el("div","rbig mono",b(last.bal)+" บาท"));
+box.appendChild(el("p","rsub","ภายใน "+p.years+" ปี ที่ผลตอบแทน "+p.rate+"% ต่อปี"));
+/* กราฟแท่ง: เงินที่ฝาก + ดอกผล */
+var W=600,H=180,mx=last.bal>last.dep?last.bal:last.dep,bw=W/rows.length;
+var fig=el("figure","sbar");fig.setAttribute("role","img");
+fig.setAttribute("aria-label","กราฟการเติบโตของเงินออมรายปี ปีสุดท้าย "+b(last.bal)+" บาท ในนั้นเป็นเงินที่ฝาก "+b(last.dep)+" บาท");
+var s=sv("svg",{viewBox:"0 0 "+W+" "+H,preserveAspectRatio:"none","aria-hidden":"true",focusable:"false"});
+rows.forEach(function(o,i){
+var x=i*bw+bw*.15,w=bw*.7,hd=o.dep/mx*H,ht=Math.max(o.bal,0)/mx*H;
+var t=sv("rect",{x:x,y:H-ht,width:w,height:Math.max(ht-hd,0),rx:Math.min(3,w/4),"class":"sg"});
+var d=sv("rect",{x:x,y:H-hd,width:w,height:hd,"class":"sd"});
+var tt=sv("title",{});tt.textContent="ปีที่ "+o.y+": "+b(o.bal)+" บาท";t.appendChild(tt);
+s.appendChild(d);s.appendChild(t)});
+fig.appendChild(s);
+var cap=el("figcaption","mono");cap.appendChild(el("span",null,"ปีที่ 1"));cap.appendChild(el("span",null,"ปีที่ "+p.years));fig.appendChild(cap);
+box.appendChild(fig);
+var lg=el("p","slegend");var a=el("span","ld","เงินที่ฝาก");var g=el("span","lg","ดอกผล");lg.appendChild(a);lg.appendChild(g);box.appendChild(lg);
+var l=el("dl","res");
+function row(k,v,c){var d=el("div");d.appendChild(el("dt",null,k));d.appendChild(el("dd",c||null,v));l.appendChild(d)}
+row("เงินที่ฝากทั้งหมด",b(last.dep)+" บาท");
+row("ดอกผลจากการทบต้น",(gain>=0?"+":"−")+b(Math.abs(gain))+" บาท",gain>=0?"u":"d");
+row("ดอกผลคิดเป็น",(last.dep>0?(gain/last.dep*100).toFixed(1):"0")+"% ของเงินที่ฝาก");
+if(p.inf>0)row("มูลค่าเทียบค่าเงินวันนี้ (หักเงินเฟ้อ "+p.inf+"%)",b(last.bal/Math.pow(1+p.inf/100,p.years))+" บาท");
+box.appendChild(l);
+var det=el("details","adv");det.appendChild(el("summary",null,"ดูตารางรายปี"));
+var sc=el("div","scroll"),tb=el("table"),th=el("thead"),tr=el("tr");
+["ปี","เงินที่ฝากสะสม","ยอดเงินรวม"].forEach(function(h,i){var c=el("th",i?"r":null,h);c.setAttribute("scope","col");tr.appendChild(c)});
+th.appendChild(tr);tb.appendChild(th);var bd=el("tbody");
+rows.forEach(function(o){var r=el("tr");r.appendChild(el("td","mono",o.y));r.appendChild(el("td","r mono",b(o.dep)));r.appendChild(el("td","r mono",b(o.bal)));bd.appendChild(r)});
+tb.appendChild(bd);sc.appendChild(tb);det.appendChild(sc);box.appendChild(det);
+}
+f.addEventListener("input",draw);f.addEventListener("submit",function(e){e.preventDefault()});draw();
+})();
+</script>
 
 <section id="news" aria-labelledby="news-h">
 <h2 id="news-h">ข่าวหุ้นไทยล่าสุด</h2>
