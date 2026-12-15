@@ -15,7 +15,7 @@
 <meta property="og:site_name" content="SET Monitor">
 <meta property="og:title" content="{{TITLE}}">
 <meta property="og:description" content="{{DESC}}">
-<meta name="twitter:card" content="summary">
+{{OG_IMAGE}}
 <meta name="twitter:title" content="{{TITLE}}">
 <meta name="twitter:description" content="{{DESC}}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005C55'/%3E%3Cpath d='M7 24h18M8 19l5-6 5 4 7-8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -113,6 +113,7 @@ h2+.cols2,h2+.menubar,h2+.cols,h2+.artgrid,h2+.newsgrid{margin-top:20px}
 .cols2{display:grid;gap:24px}
 @media(min-width:900px){.cols2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 .note{color:var(--mute);font-size:13px;margin:12px 0 0}
+.note a{color:var(--p);text-underline-offset:3px}
 
 /* ตาราง */
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rule);border-radius:var(--r12)}
@@ -180,6 +181,14 @@ input:focus,select:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px
 .slegend .ld::before{background:var(--pc);opacity:.35}
 #s-result{background:var(--low)}
 #s-result .adv .scroll{margin-top:10px}
+.pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:28px 0 0}
+.pager a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--rule);border-radius:var(--r8);background:var(--card);text-decoration:none;font-weight:500;color:var(--p)}
+.pager a:hover{border-color:var(--p)}
+ol.archive .chg{display:block;font-size:14px;margin-top:2px}
+.faqlist{display:grid;gap:12px;max-width:800px}
+.faqlist>div{background:var(--card);border:1px solid var(--rule);border-radius:var(--r12);padding:18px 20px}
+.faqlist h3{margin:0 0 6px;font-size:17px;font-weight:600}.faqlist p{margin:0;color:var(--mute)}
+.how{max-width:800px}
 /* ข่าว */
 .menubar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 24px;padding-bottom:2px}
 .menubar::-webkit-scrollbar{display:none}
@@ -291,7 +300,7 @@ nav.main a:last-child{border-bottom:0}
 <header class="site"><div class="wrap">
 <a class="logo" href="./" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav"><i aria-hidden="true"></i>เมนู</button>
-<nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#savings">คำนวณเงินออม</a><a href="#news">ข่าวหุ้น</a><a href="articles/">บทความ</a><a href="#guide">คู่มือ</a></nav>
+<nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="stock-return-calculator/">คำนวณผลตอบแทน</a><a href="savings-calculator/">คำนวณเงินออม</a><a href="#news">ข่าวหุ้น</a><a href="articles/">บทความ</a><a href="#guide">คู่มือ</a><a href="about/">เกี่ยวกับเรา</a></nav>
 <button class="tbtn" id="theme" type="button" aria-label="สลับธีมสว่างหรือมืด" title="สลับธีม"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 
@@ -321,6 +330,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <main class="wrap" id="content">
 <section id="summary" aria-labelledby="summary-h" class="sum">
 {{SUMMARY}}
+<p class="note"><a href="summary/"><b>ดูสรุปตลาดหุ้นไทยย้อนหลังทุกวัน →</b></a></p>
 </section>
 
 <section id="stocks" aria-labelledby="stocks-h">
@@ -351,6 +361,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </section>
 
 {{ARTICLES}}
+<!--CALC-->
 <section id="calculator" aria-labelledby="calc-h">
 <h2 id="calc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h2>
 <p class="lede">คำนวณกำไรขาดทุนสุทธิหลังค่าคอมมิชชัน VAT และภาษีเงินปันผล พร้อมผลตอบแทนต่อปีและราคาเสมอทุน</p>
@@ -376,10 +387,68 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </form>
 <div class="card g" id="result" aria-live="polite"><h3>ผลการคำนวณ</h3><p class="note">กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที</p></div>
 </div>
+<p class="note"><a href="{{CALC_LINK}}"><b>เปิดเครื่องคิดเลขผลตอบแทนหุ้นแบบเต็มหน้า พร้อมวิธีคำนวณ →</b></a></p>
 <p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง รายการหุ้นและราคาล่าสุดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม</p>
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
+<script>
+(function(){
+function calcReturn(p){
+var rate=p.fee/100*(1+p.vat/100),cost=p.buy*p.qty,buyFee=cost*rate,totalCost=cost+buyFee;
+var proceeds=p.sell*p.qty,sellFee=proceeds*rate,net=proceeds-sellFee;
+var divNet=p.div*p.qty*(1-p.tax/100);
+var profit=net+divNet-totalCost,ret=profit/totalCost,years=p.days>0?p.days/365:0;
+var ann=(years>0&&1+ret>0)?Math.pow(1+ret,1/years)-1:null;
+var be=(totalCost-divNet)/(p.qty*(1-rate));
+return {cost:cost,buyFee:buyFee,totalCost:totalCost,proceeds:proceeds,sellFee:sellFee,net:net,divNet:divNet,profit:profit,ret:ret,ann:ann,breakEven:be};
+}
+window.calcReturn=calcReturn;
+var form=document.getElementById("calc");if(!form)return;
+var P={};try{P=JSON.parse(document.getElementById("prices").textContent)}catch(e){}
+var $=function(i){return document.getElementById(i)};
+var dl=$("c-symlist");Object.keys(P).forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o)});
+function n(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
+function f(x){return x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function sg(x){return x>0?"+":(x<0?"−":"")}
+function pc(x){return sg(x)+Math.abs(x*100).toFixed(2)+"%"}
+var auto=false;
+function sym(){
+var s=$("c-sym").value.trim().toUpperCase(),h=$("c-hint");
+if(P[s]!==undefined){h.textContent="ราคาปิดล่าสุดของ "+s+" คือ "+f(P[s])+" บาท";
+if(!$("c-sell").value||auto){$("c-sell").value=P[s];auto=true}}
+else{h.textContent=s?"ไม่พบ "+s+" ในรายชื่อหุ้นที่ติดตาม กรอกราคาเองได้":""}
+}
+function row(dt,dd,c){var d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");
+a.textContent=dt;b.textContent=dd;if(c)b.className=c;d.appendChild(a);d.appendChild(b);return d}
+function draw(){
+var box=$("result");box.textContent="";
+var h=document.createElement("h3");h.textContent="ผลการคำนวณ";box.appendChild(h);
+var buy=n("c-buy",NaN),sell=n("c-sell",NaN),qty=n("c-qty",NaN);
+if(!(buy>0&&sell>0&&qty>0)){var m=document.createElement("p");m.className="note";
+m.textContent="กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที";box.appendChild(m);return}
+var days=n("c-hold",0)*parseFloat($("c-unit").value);
+var r=calcReturn({buy:buy,sell:sell,qty:qty,div:n("c-div",0),fee:n("c-fee",0),vat:n("c-vat",0),tax:n("c-tax",0),days:days});
+var c=r.profit>0?"u":(r.profit<0?"d":"");
+var big=document.createElement("div");big.className="rbig mono "+c;big.textContent=sg(r.profit)+f(Math.abs(r.profit))+" บาท";box.appendChild(big);
+var sub=document.createElement("p");sub.className="rsub mono "+c;sub.textContent="ผลตอบแทนสุทธิ "+pc(r.ret);box.appendChild(sub);
+var l=document.createElement("dl");l.className="res";
+l.appendChild(row("ต้นทุนรวม (รวมค่าธรรมเนียมซื้อ)",f(r.totalCost)+" บาท"));
+l.appendChild(row("มูลค่าขายสุทธิ (หลังค่าธรรมเนียมขาย)",f(r.net)+" บาท"));
+if(r.divNet>0)l.appendChild(row("เงินปันผลสุทธิ (หลังหักภาษี)",f(r.divNet)+" บาท"));
+l.appendChild(row("ผลตอบแทนเฉพาะราคา (ก่อนค่าธรรมเนียม)",pc(sell/buy-1)));
+if(r.ann!==null)l.appendChild(row("ผลตอบแทนเฉลี่ยต่อปี (ทบต้น)",pc(r.ann)));
+l.appendChild(row("ราคาเสมอทุน",f(r.breakEven)+" บาท/หุ้น"));
+box.appendChild(l);
+}
+$("c-sym").addEventListener("input",function(){sym();draw()});
+$("c-sell").addEventListener("input",function(){auto=false});
+form.addEventListener("input",draw);
+form.addEventListener("submit",function(e){e.preventDefault()});
+})();
+</script>
 </section>
+<!--/CALC-->
 
+<!--SAV-->
 <section id="savings" aria-labelledby="sav-h">
 <h2 id="sav-h">เครื่องคิดเลขเงินออมและการลงทุนรายเดือน</h2>
 <p class="lede">ใส่เงินต้น เงินออมต่อเดือน ผลตอบแทนที่คาดหวัง และจำนวนปี เพื่อดูว่าเงินจะเติบโตเป็นเท่าไรเมื่อทบต้นทุกเดือน</p>
@@ -402,6 +471,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </form>
 <div class="card" id="s-result" aria-live="polite"><h3>เงินออมเมื่อครบกำหนด</h3><p class="note">กรอกข้อมูลแล้วผลจะแสดงที่นี่ทันที</p></div>
 </div>
+<p class="note"><a href="{{SAV_LINK}}"><b>เปิดเครื่องคิดเลขเงินออมแบบเต็มหน้า พร้อมวิธีคำนวณ →</b></a></p>
 <p class="note">คำนวณแบบทบต้นรายเดือน ฝากเงินต้นงวดทุกต้นเดือน เป็นการประมาณเพื่อการศึกษา ไม่รวมภาษีและค่าธรรมเนียม ผลตอบแทนจริงขึ้นลงได้</p>
 </section>
 <script>
@@ -459,6 +529,7 @@ tb.appendChild(bd);sc.appendChild(tb);det.appendChild(sc);box.appendChild(det);
 f.addEventListener("input",draw);f.addEventListener("submit",function(e){e.preventDefault()});draw();
 })();
 </script>
+<!--/SAV-->
 
 <section id="news" aria-labelledby="news-h">
 <h2 id="news-h">ข่าวหุ้นไทยล่าสุด</h2>
@@ -479,61 +550,6 @@ f.addEventListener("input",draw);f.addEventListener("submit",function(e){e.preve
 {{FOOTER_NAV}}
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ · เว็บไซต์อิสระ ไม่เกี่ยวข้องกับตลาดหลักทรัพย์แห่งประเทศไทย</p>
 </div></footer>
-<script>
-(function(){
-function calcReturn(p){
-var rate=p.fee/100*(1+p.vat/100),cost=p.buy*p.qty,buyFee=cost*rate,totalCost=cost+buyFee;
-var proceeds=p.sell*p.qty,sellFee=proceeds*rate,net=proceeds-sellFee;
-var divNet=p.div*p.qty*(1-p.tax/100);
-var profit=net+divNet-totalCost,ret=profit/totalCost,years=p.days>0?p.days/365:0;
-var ann=(years>0&&1+ret>0)?Math.pow(1+ret,1/years)-1:null;
-var be=(totalCost-divNet)/(p.qty*(1-rate));
-return {cost:cost,buyFee:buyFee,totalCost:totalCost,proceeds:proceeds,sellFee:sellFee,net:net,divNet:divNet,profit:profit,ret:ret,ann:ann,breakEven:be};
-}
-window.calcReturn=calcReturn;
-var form=document.getElementById("calc");if(!form)return;
-var P={};try{P=JSON.parse(document.getElementById("prices").textContent)}catch(e){}
-var $=function(i){return document.getElementById(i)};
-var dl=$("c-symlist");Object.keys(P).forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o)});
-function n(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
-function f(x){return x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function sg(x){return x>0?"+":(x<0?"−":"")}
-function pc(x){return sg(x)+Math.abs(x*100).toFixed(2)+"%"}
-var auto=false;
-function sym(){
-var s=$("c-sym").value.trim().toUpperCase(),h=$("c-hint");
-if(P[s]!==undefined){h.textContent="ราคาปิดล่าสุดของ "+s+" คือ "+f(P[s])+" บาท";
-if(!$("c-sell").value||auto){$("c-sell").value=P[s];auto=true}}
-else{h.textContent=s?"ไม่พบ "+s+" ในรายชื่อหุ้นที่ติดตาม กรอกราคาเองได้":""}
-}
-function row(dt,dd,c){var d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");
-a.textContent=dt;b.textContent=dd;if(c)b.className=c;d.appendChild(a);d.appendChild(b);return d}
-function draw(){
-var box=$("result");box.textContent="";
-var h=document.createElement("h3");h.textContent="ผลการคำนวณ";box.appendChild(h);
-var buy=n("c-buy",NaN),sell=n("c-sell",NaN),qty=n("c-qty",NaN);
-if(!(buy>0&&sell>0&&qty>0)){var m=document.createElement("p");m.className="note";
-m.textContent="กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที";box.appendChild(m);return}
-var days=n("c-hold",0)*parseFloat($("c-unit").value);
-var r=calcReturn({buy:buy,sell:sell,qty:qty,div:n("c-div",0),fee:n("c-fee",0),vat:n("c-vat",0),tax:n("c-tax",0),days:days});
-var c=r.profit>0?"u":(r.profit<0?"d":"");
-var big=document.createElement("div");big.className="rbig mono "+c;big.textContent=sg(r.profit)+f(Math.abs(r.profit))+" บาท";box.appendChild(big);
-var sub=document.createElement("p");sub.className="rsub mono "+c;sub.textContent="ผลตอบแทนสุทธิ "+pc(r.ret);box.appendChild(sub);
-var l=document.createElement("dl");l.className="res";
-l.appendChild(row("ต้นทุนรวม (รวมค่าธรรมเนียมซื้อ)",f(r.totalCost)+" บาท"));
-l.appendChild(row("มูลค่าขายสุทธิ (หลังค่าธรรมเนียมขาย)",f(r.net)+" บาท"));
-if(r.divNet>0)l.appendChild(row("เงินปันผลสุทธิ (หลังหักภาษี)",f(r.divNet)+" บาท"));
-l.appendChild(row("ผลตอบแทนเฉพาะราคา (ก่อนค่าธรรมเนียม)",pc(sell/buy-1)));
-if(r.ann!==null)l.appendChild(row("ผลตอบแทนเฉลี่ยต่อปี (ทบต้น)",pc(r.ann)));
-l.appendChild(row("ราคาเสมอทุน",f(r.breakEven)+" บาท/หุ้น"));
-box.appendChild(l);
-}
-$("c-sym").addEventListener("input",function(){sym();draw()});
-$("c-sell").addEventListener("input",function(){auto=false});
-form.addEventListener("input",draw);
-form.addEventListener("submit",function(e){e.preventDefault()});
-})();
-</script>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);

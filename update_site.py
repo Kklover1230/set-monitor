@@ -115,11 +115,12 @@ def rel_url(slug: str) -> str:
 
 
 def footer_nav(prefix: str, news: list[dict]) -> str:
-    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#calculator", "เครื่องคิดเลขผลตอบแทนหุ้น"), (prefix + "#savings", "เครื่องคิดเลขเงินออม"),
+    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "summary/", "สรุปตลาดย้อนหลัง"), (prefix + "stock-return-calculator/", "เครื่องคิดเลขผลตอบแทนหุ้น"), (prefix + "savings-calculator/", "เครื่องคิดเลขเงินออม"),
              (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
     links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
     links.append((prefix + "articles/", "บทความ"))
     links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
+    links.append((prefix + "about/", "เกี่ยวกับเรา"))
     return ('<nav class="footnav" aria-label="ลิงก์สำคัญ">'
             + "".join(f'<a href="{esc(h)}">{esc(t)}</a>' for h, t in links) + "</nav>")
 
@@ -759,6 +760,263 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
     })
 
 
+# ---------------------------------------------------------------- หน้าเสริม: เกี่ยวกับเรา สรุปย้อนหลัง เครื่องคิดเลข
+OG_DEFAULT = "/images/og-home.png"  # รูปแชร์เริ่มต้น (content/images/og-home.png)
+PAGES_DIR = ROOT / "content" / "pages"
+ARCHIVE_DIR = ROOT / "cache" / "summaries"  # สรุปตลาดรายวันที่เก็บสะสมข้ามรอบ (อยู่ในแคชของ GitHub Actions)
+SNAPSHOT: dict | None = None  # สรุปตลาดของรอบนี้ (ตั้งค่าใน render_page)
+
+
+def og_image_tags(base: str, path: str = OG_DEFAULT, alt: str = SITE_NAME) -> str:
+    if not base or not (IMAGES_DIR / path.rsplit("/", 1)[-1]).is_file():
+        return '<meta name="twitter:card" content="summary">'
+    u = esc(base + path[1:])
+    return (f'<meta property="og:image" content="{u}">\n<meta property="og:image:width" content="1200">\n'
+            f'<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="{esc(alt)}">\n'
+            f'<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="{u}">')
+
+
+def crumbs_ld(base: str, items: list[tuple[str, str]]) -> dict:
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": n + 1, "name": name, "item": base + path}
+        for n, (name, path) in enumerate(items)]}
+
+
+def simple_page(pre: str, path: str, title: str, desc: str, h1: str, crumb: str, lead: str, body: str,
+                graph: list[dict], news: list[dict], now: datetime, base: str, og_type: str = "website") -> str:
+    url = base + path if base else ""
+    canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
+    return fill((ROOT / "article_page.html").read_text(encoding="utf-8"), {
+        "STYLE": shared_style(), "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon,
+        "OG_TYPE": og_type, "OG_EXTRA": og_image_tags(base),
+        "JSONLD": ld_dump({"@context": "https://schema.org", "@graph": graph}),
+        "ROOT": pre, "H1": h1, "CRUMB": crumb, "LEAD": lead, "BODY": body,
+        "FOOTER_NAV": footer_nav(pre, news),
+        "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)", "UPDATED_ISO": now.isoformat(timespec="minutes"),
+    })
+
+
+# ---- หน้าเว็บทั่วไปจาก content/pages/*.md (เช่น เกี่ยวกับเรา)
+def load_pages() -> list[dict]:
+    if not PAGES_DIR.is_dir():
+        return []
+    import markdown
+    import yaml
+
+    out = []
+    for f in sorted(PAGES_DIR.glob("*.md")):
+        m = FRONT.match(f.read_text(encoding="utf-8"))
+        if not m:
+            continue
+        meta = yaml.safe_load(m.group(1)) or {}
+        slug = str(meta.get("slug") or f.stem).strip().lower()
+        title = str(meta.get("title") or "").strip()
+        if not title or not SLUG_OK.match(slug):
+            print(f"คำเตือน: หน้า {f.name} ไม่มีหัวข้อ หรือ URL ไม่ถูกต้อง จึงข้าม", file=sys.stderr)
+            continue
+        out.append({"slug": slug, "title": title, "desc": str(meta.get("description") or "").strip(),
+                    "body": markdown.markdown(m.group(2) or "", extensions=["extra", "sane_lists"])})
+    return out
+
+
+def render_static_page(pg: dict, news: list[dict], now: datetime, base: str) -> str:
+    pre, path = "../", f"{pg['slug']}/"
+    graph = [{"@type": "AboutPage" if pg["slug"] == "about" else "WebPage", "name": pg["title"],
+              "description": pg["desc"], "inLanguage": "th", **({"url": base + path} if base else {})}]
+    if base:
+        graph.append(crumbs_ld(base, [(SITE_NAME, ""), (pg["title"], path)]))
+    body = pg["body"].replace('src="/images/', f'src="{pre}images/')
+    return simple_page(pre, path, f'{pg["title"]} | {SITE_NAME}', pg["desc"][:160] or pg["title"], esc(pg["title"]),
+                       f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">{esc(pg["title"])}</span>',
+                       "", f'<article class="prose">{body}</article>', graph, news, now, base)
+
+
+# ---- สรุปตลาดรายวันแบบถาวร: /summary/ และ /summary/YYYY-MM-DD/
+def save_snapshot(snap: dict | None, overwrite: bool) -> None:
+    if not snap:
+        return
+    f = ARCHIVE_DIR / f'{snap["date"]}.json'
+    if f.exists() and not overwrite:
+        return
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+
+
+def load_archive() -> list[dict]:
+    """สรุปที่เก็บไว้ทั้งหมด เรียงจากวันล่าสุด"""
+    out = []
+    for f in sorted(ARCHIVE_DIR.glob("*.json"), reverse=True) if ARCHIVE_DIR.is_dir() else []:
+        try:
+            s = json.loads(f.read_text(encoding="utf-8"))
+            s["d"] = date.fromisoformat(s["date"])
+            out.append(s)
+        except Exception as e:
+            print(f"คำเตือน: อ่านสรุปย้อนหลัง {f.name} ไม่ได้: {e!r}", file=sys.stderr)
+    return out
+
+
+def summary_title(s: dict) -> str:
+    t = f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}'
+    if s.get("close"):
+        t += f' SET ปิด {s["close"]:,.2f} จุด'
+        if s.get("chg") is not None:
+            t += f' ({sign(s["chg"])}{abs(s["chg"]):,.2f})'
+    return t
+
+
+def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: list[dict], now: datetime,
+                       base: str) -> str:
+    pre, path = "../../", f'summary/{s["date"]}/'
+    title = summary_title(s)
+    desc = re.sub(r"<[^>]+>", "", s.get("lead") or "")[:160] or title
+    pub = datetime.combine(s["d"], datetime.min.time(), TZ).replace(hour=CLOSE_HOUR).isoformat()
+    org = {"@type": "Organization", "name": SITE_NAME, **({"url": base} if base else {})}
+    graph = [{"@type": "Article", "headline": title[:110], "description": desc, "inLanguage": "th",
+              "datePublished": pub, "dateModified": s.get("saved") or pub, "author": org, "publisher": org,
+              **({"image": [base + OG_DEFAULT[1:]], "mainEntityOfPage": base + path, "url": base + path} if base else {})}]
+    if base:
+        graph.append(crumbs_ld(base, [(SITE_NAME, ""), ("สรุปตลาดย้อนหลัง", "summary/"),
+                                      (f'วันที่ {thai_date(s["d"])}', path)]))
+    nav = ""
+    if newer or older:
+        nav = ('<nav class="pager" aria-label="สรุปวันอื่น">'
+               + (f'<a href="{pre}summary/{older["date"]}/" rel="prev">← {esc(thai_date(older["d"]))}</a>' if older else "<span></span>")
+               + (f'<a href="{pre}summary/{newer["date"]}/" rel="next">{esc(thai_date(newer["d"]))} →</a>' if newer else "")
+               + "</nav>")
+    table = ""
+    if s.get("rows"):
+        table = ('<section aria-labelledby="top-h"><div class="card">'
+                 f'<h2 id="top-h">{s.get("n", 10)} อันดับหุ้นมูลค่าซื้อขายสูงสุด วันที่ {esc(thai_date(s["d"]))}</h2>'
+                 '<div class="scroll"><table><caption>ราคาปิดและมูลค่าซื้อขายโดยประมาณ</caption>'
+                 '<thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th>'
+                 '<th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th>'
+                 '<th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>'
+                 f'<tbody>{s["rows"]}</tbody></table></div></div></section>')
+    body = (f'<section aria-label="สรุปตลาด" class="sum" style="padding-top:12px">{s["summary"]}</section>{table}'
+            f'{nav}<p class="note">ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน ราคาจาก Yahoo Finance '
+            f'มูลค่าซื้อขายเป็นค่าประมาณ · <a href="{pre}summary/">ดูสรุปทุกวัน</a> · <a href="{pre}">ดูตลาดวันนี้</a></p>')
+    return simple_page(pre, path, f"{title} | {SITE_NAME}", desc, esc(f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}'),
+                       f'<a href="{pre}">SET Monitor</a> › <a href="{pre}summary/">สรุปตลาดย้อนหลัง</a> › '
+                       f'<span aria-current="page">{esc(thai_date(s["d"]))}</span>',
+                       '<p class="byline">สรุปจากราคาปิด เผยแพร่หลังตลาดปิด ประมาณ 17:00 น.</p>',
+                       body, graph, news, now, base, "article")
+
+
+def render_summary_index(arch: list[dict], news: list[dict], now: datetime, base: str) -> str:
+    pre, path = "../", "summary/"
+    title = f"สรุปตลาดหุ้นไทยย้อนหลังรายวัน ดัชนี SET ราคาปิด | {SITE_NAME}"
+    desc = ("รวมสรุปตลาดหุ้นไทยทุกวันทำการ ดัชนี SET ราคาปิด หุ้นมูลค่าซื้อขายสูงสุด และหุ้นขึ้นลงเด่น"
+            + (f" ล่าสุดวันที่ {thai_date(arch[0]['d'])}" if arch else ""))[:160]
+    graph = [{"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
+              **({"url": base + path} if base else {})}]
+    if base:
+        graph.append(crumbs_ld(base, [(SITE_NAME, ""), ("สรุปตลาดย้อนหลัง", path)]))
+        if arch:
+            graph.append({"@type": "ItemList", "itemListElement": [
+                {"@type": "ListItem", "position": n + 1, "url": base + f'summary/{s["date"]}/', "name": summary_title(s)}
+                for n, s in enumerate(arch[:50])]})
+    if not arch:
+        body = '<p class="note">ยังไม่มีสรุปย้อนหลัง ระบบจะเริ่มเก็บหลังตลาดปิดรอบถัดไป</p>'
+    else:
+        groups, out = {}, []
+        for s in arch:
+            groups.setdefault((s["d"].year, s["d"].month), []).append(s)
+        for (y, m), items in groups.items():
+            lis = []
+            for s in items:
+                c = cls(s["chg"]) if s.get("chg") is not None else ""
+                chg = (f'<span class="chg mono {c}">SET {s["close"]:,.2f} ({sign(s["chg"])}{abs(s["chg"]):,.2f} · '
+                       f'{sign(s["pct"])}{abs(s["pct"]):.2f}%)</span>' if s.get("close") and s.get("chg") is not None
+                       else (f'<span class="chg mono">SET {s["close"]:,.2f}</span>' if s.get("close") else ""))
+                lis.append(f'<li><span class="idx mono">{s["d"].day:02d}</span><div>'
+                           f'<a href="{s["date"]}/">สรุปตลาดหุ้นไทยวันที่ {esc(thai_date(s["d"]))}</a>{chg}</div></li>')
+            out.append(f'<h2>{TH_MONTHS_FULL[m - 1]} {y}</h2><ol class="archive">{"".join(lis)}</ol>')
+        body = "".join(f'<section style="padding-top:28px">{o}</section>' for o in out)
+    return simple_page(pre, path, title, desc, "สรุปตลาดหุ้นไทยย้อนหลัง",
+                       f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">สรุปตลาดย้อนหลัง</span>',
+                       '<p class="lead">สรุปภาวะตลาดหุ้นไทยทุกวันทำการจากราคาปิด เรียงจากวันล่าสุด</p>',
+                       body, graph, news, now, base)
+
+
+TH_MONTHS_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม",
+                  "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
+
+
+# ---- เครื่องคิดเลขแยกหน้า: นำส่วนเครื่องคิดเลขจากหน้าแรก (ระหว่าง <!--CALC--> และ <!--SAV-->) มาใช้
+CALC_PAGES = [
+    {"slug": "stock-return-calculator", "mark": "CALC",
+     "title": "คำนวณผลตอบแทนหุ้น กำไรขาดทุนสุทธิ หลังค่าคอมและภาษีปันผล",
+     "h1": "เครื่องคิดเลขผลตอบแทนหุ้น",
+     "desc": ("คำนวณกำไรขาดทุนจากการซื้อขายหุ้นไทยแบบสุทธิ หักค่าคอมมิชชัน VAT และภาษีเงินปันผล "
+              "พร้อมผลตอบแทนต่อปีและราคาเสมอทุน ใช้ฟรี ดึงราคาปิดล่าสุดให้อัตโนมัติ"),
+     "lead": "กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น เพื่อดูกำไรสุทธิหลังค่าธรรมเนียมและภาษี ใส่ชื่อหุ้นเพื่อดึงราคาปิดล่าสุดได้",
+     "how": ("<h2>วิธีคำนวณ</h2>"
+             "<p><b>ต้นทุนรวม</b> = ราคาซื้อ × จำนวนหุ้น + ค่าคอมมิชชันและ VAT ฝั่งซื้อ</p>"
+             "<p><b>เงินที่ได้สุทธิ</b> = ราคาขาย × จำนวนหุ้น − ค่าคอมมิชชันและ VAT ฝั่งขาย + เงินปันผลหลังหักภาษี</p>"
+             "<p><b>กำไรสุทธิ</b> = เงินที่ได้สุทธิ − ต้นทุนรวม และ <b>ผลตอบแทนต่อปี</b> คิดแบบทบต้นตามระยะเวลาที่ถือ</p>"
+             "<p><b>ราคาเสมอทุน</b> คือราคาขายต่ำสุดที่ไม่ขาดทุนเมื่อรวมค่าธรรมเนียมทั้งสองฝั่งและเงินปันผลที่ได้รับแล้ว</p>"),
+     "faq": [("ค่าคอมมิชชันซื้อขายหุ้นไทยประมาณเท่าไร?",
+              "ขึ้นกับโบรกเกอร์และช่องทาง ส่วนใหญ่อยู่ราว 0.1–0.25% ของมูลค่าซื้อขาย บวก VAT 7% ของค่าคอม และมีขั้นต่ำต่อวันในบางโบรกเกอร์"),
+             ("ภาษีเงินปันผลหุ้นไทยคิดอย่างไร?",
+              "เงินปันผลจะถูกหักภาษี ณ ที่จ่าย 10% ก่อนเข้าบัญชี ผู้ลงทุนเลือกจบที่ 10% หรือนำไปยื่นรวมเพื่อขอเครดิตภาษีได้"),
+             ("กำไรจากส่วนต่างราคาหุ้นไทยต้องเสียภาษีไหม?",
+              "บุคคลธรรมดาที่ซื้อขายหุ้นในตลาดหลักทรัพย์แห่งประเทศไทยได้รับยกเว้นภาษีเงินได้จากกำไรส่วนต่างราคา"),
+             ("ราคาเสมอทุนคืออะไร?",
+              "คือราคาขายที่ทำให้ไม่กำไรไม่ขาดทุนหลังรวมค่าธรรมเนียมซื้อขายทั้งหมด ช่วยตั้งจุดขายหรือจุดตัดขาดทุนได้แม่นยำขึ้น")]},
+    {"slug": "savings-calculator", "mark": "SAV",
+     "title": "คำนวณเงินออมรายเดือน ดอกเบี้ยทบต้น วางแผนเงินเก็บ",
+     "h1": "เครื่องคิดเลขเงินออมและดอกเบี้ยทบต้น",
+     "desc": ("คำนวณเงินออมรายเดือนแบบดอกเบี้ยทบต้น ใส่เงินต้น เงินออมต่อเดือน ผลตอบแทนที่คาดหวัง และจำนวนปี "
+              "ดูยอดเงินปลายทาง ดอกผล และกราฟการเติบโตรายปี ปรับเงินเฟ้อได้"),
+     "lead": "วางแผนเงินเก็บระยะยาว ดูว่าการออมเดือนละเท่านี้จะเติบโตเป็นเท่าไรเมื่อทบต้นทุกเดือน",
+     "how": ("<h2>วิธีคำนวณ</h2>"
+             "<p>เครื่องคิดเลขแปลงผลตอบแทนต่อปีเป็นอัตราต่อเดือนแบบทบต้น คือ (1 + ผลตอบแทนต่อปี)<sup>1/12</sup> − 1 "
+             "แล้วนำเงินออมเข้าทุกต้นเดือนและคิดผลตอบแทนทบไปเรื่อยๆ จนครบจำนวนปี</p>"
+             "<p><b>ดอกผล</b> = ยอดเงินรวมปลายทาง − เงินที่ฝากทั้งหมด ส่วน <b>มูลค่าเทียบค่าเงินวันนี้</b> "
+             "คือยอดปลายทางหารด้วย (1 + เงินเฟ้อ)<sup>จำนวนปี</sup></p>"),
+     "faq": [("ดอกเบี้ยทบต้นคืออะไร?",
+              "คือการนำผลตอบแทนที่ได้ไปลงทุนต่อ ทำให้งวดถัดไปได้ผลตอบแทนจากทั้งเงินต้นและผลตอบแทนเดิม ยิ่งออมนานยิ่งเห็นผลชัด"),
+             ("ควรใส่ผลตอบแทนคาดหวังเท่าไร?",
+              "เงินฝากประจำราว 1–2% ต่อปี กองทุนตราสารหนี้ราว 2–3% ส่วนหุ้นหรือกองทุนหุ้นระยะยาวอาจสูงกว่าแต่ผันผวนและไม่รับประกัน ควรลองหลายค่าเพื่อเผื่อความเสี่ยง"),
+             ("ทำไมต้องคิดเงินเฟ้อ?",
+              "เงินเฟ้อทำให้ของแพงขึ้นทุกปี เงินจำนวนเท่าเดิมในอนาคตจึงซื้อของได้น้อยลง การหักเงินเฟ้อช่วยให้เห็นมูลค่าจริงของเงินเก็บ"),
+             ("ออมเดือนละเท่าไรดี?",
+              "หลักทั่วไปคือออมอย่างน้อย 10–20% ของรายได้ และเริ่มให้เร็วที่สุด เพราะระยะเวลามีผลต่อดอกผลทบต้นมากกว่าจำนวนเงินต่อเดือน")]},
+]
+
+
+def calc_block(home_html: str, mark: str) -> str:
+    m = re.search(rf"<!--{mark}-->(.*?)<!--/{mark}-->", home_html, re.S)
+    if not m:
+        return ""
+    blk = re.sub(r'<p class="note"><a href="[^"]*"><b>เปิดเครื่องคิดเลข[^<]*</b></a></p>\n?', "", m.group(1))
+    blk = re.sub(r'<h2 id="(calc-h|sav-h)">.*?</h2>\s*<p class="lede">.*?</p>', "", blk, count=1, flags=re.S)
+    blk = re.sub(r'aria-labelledby="(calc-h|sav-h)"', 'aria-label="เครื่องคิดเลข"', blk, count=1)
+    return blk.replace('<section id=', '<section style="padding-top:8px" id=', 1)
+
+
+def render_calc_page(c: dict, home_html: str, news: list[dict], now: datetime, base: str) -> str:
+    pre, path = "../", f'{c["slug"]}/'
+    blk = calc_block(home_html, c["mark"])
+    graph = [{"@type": "WebApplication", "name": c["h1"], "description": c["desc"], "inLanguage": "th",
+              "applicationCategory": "FinanceApplication", "operatingSystem": "Any",
+              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "THB"},
+              **({"url": base + path} if base else {})},
+             {"@type": "FAQPage", "mainEntity": [
+                 {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in c["faq"]]}]
+    if base:
+        graph.append(crumbs_ld(base, [(SITE_NAME, ""), (c["h1"], path)]))
+    other = next(o for o in CALC_PAGES if o is not c)
+    body = (blk + f'<section class="how prose" aria-label="วิธีคำนวณ">{c["how"]}</section>'
+            '<section aria-labelledby="cfaq-h"><h2 id="cfaq-h">คำถามที่พบบ่อย</h2><div class="faqlist">'
+            + "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in c["faq"])
+            + f'</div><p class="note">เครื่องมืออื่น: <a href="{pre}{other["slug"]}/">{esc(other["h1"])}</a> · '
+              f'<a href="{pre}articles/">บทความความรู้การลงทุน</a></p></section>')
+    return simple_page(pre, path, f'{c["title"]} | {SITE_NAME}', c["desc"][:160], esc(c["h1"]),
+                       f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">{esc(c["h1"])}</span>',
+                       f'<p class="lead">{esc(c["lead"])}</p>', body, graph, news, now, base)
+
+
 # ---------------------------------------------------------------- เว็บ/SEO
 def site_url() -> str:
     u = os.environ.get("SITE_URL", "").strip()
@@ -1080,6 +1338,15 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         if "{{" + k + "}}" not in tpl:
             print(f"คำเตือน: template.html ไม่มีช่อง {{{{{k}}}}} ไฟล์ใน repo อาจเป็นเวอร์ชันเก่า ควรแทนที่ด้วยไฟล์ล่าสุด",
                   file=sys.stderr)
+    global SNAPSHOT
+    sidx = next((i for i in indices if i["label"] == "SET"), None)
+    summary_html = render_summary(top, sidx, fresh, data_date)
+    lead = re.search(r'<div class="card sumtxt"><p>(.*?)</p>', summary_html)
+    SNAPSHOT = {"date": data_date.isoformat(), "saved": now.isoformat(timespec="minutes"),
+                "summary": re.sub(r'^<h2 id="summary-h">.*?</h2><p class="lede">.*?</p>', "", summary_html),
+                "lead": lead.group(1) if lead else "", "rows": render_rows(top), "n": len(top),
+                "close": sidx["close"] if sidx else None, "chg": sidx["chg"] if sidx else None,
+                "pct": sidx["pct"] if sidx else None}
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
@@ -1087,7 +1354,9 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
         "BREADTH": render_breadth(board_rows or fresh), "BOARD_NOTE": board_note,
-        "SUMMARY": render_summary(top, next((i for i in indices if i["label"] == "SET"), None), fresh, data_date),
+        "SUMMARY": summary_html,
+        "OG_IMAGE": og_image_tags(base, OG_DEFAULT, "SET Monitor ราคาหุ้น SET วันนี้ สรุปตลาด ข่าวหุ้นไทย"),
+        "CALC_LINK": "stock-return-calculator/", "SAV_LINK": "savings-calculator/",
         "NEWS_NAV": news_nav, "NEWS": news_html, "ARTICLES": render_home_articles(articles or []),
         "FAQ": "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in FAQ),
         "FOOTER_NAV": footer_nav("./", news),
@@ -1320,6 +1589,40 @@ def main() -> int:
             render_articles_index(tagged, news, now, base, tag=t, every=articles), encoding="utf-8")
         if base:
             urls.append((base + tag_url(t), tagged[0]["date"].date()))
+    # สรุปตลาดรายวันแบบถาวร (รอบเต็มเขียนทับได้ รอบข่าวเพิ่มเฉพาะวันที่ยังไม่มี)
+    try:
+        save_snapshot(SNAPSHOT, overwrite=not cached)
+    except Exception as e:
+        print("คำเตือน: เก็บสรุปตลาดย้อนหลังไม่ได้:", repr(e), file=sys.stderr)
+    arch = load_archive()
+    (out / "summary").mkdir(exist_ok=True)
+    (out / "summary" / "index.html").write_text(render_summary_index(arch, news, now, base), encoding="utf-8")
+    if base:
+        urls.append((base + "summary/", arch[0]["d"] if arch else now.date()))
+    for n, sm in enumerate(arch):
+        folder = out / "summary" / sm["date"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_summary_day(
+            sm, arch[n - 1] if n else None, arch[n + 1] if n + 1 < len(arch) else None, news, now, base), encoding="utf-8")
+        if base:
+            urls.append((base + f'summary/{sm["date"]}/', sm["d"]))
+    for c in CALC_PAGES:  # เครื่องคิดเลขแยกหน้า
+        folder = out / c["slug"]
+        folder.mkdir(exist_ok=True)
+        (folder / "index.html").write_text(render_calc_page(c, page, news, now, base), encoding="utf-8")
+        if base:
+            urls.append((base + f'{c["slug"]}/', now.date()))
+    try:
+        pages = load_pages()
+    except Exception as e:
+        print("คำเตือน: สร้างหน้าเว็บทั่วไปไม่ได้:", repr(e), file=sys.stderr)
+        pages = []
+    for pg in pages:  # เช่น เกี่ยวกับเรา
+        folder = out / pg["slug"]
+        folder.mkdir(exist_ok=True)
+        (folder / "index.html").write_text(render_static_page(pg, news, now, base), encoding="utf-8")
+        if base:
+            urls.append((base + f'{pg["slug"]}/', now.date()))
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
     if (ROOT / "admin").is_dir():
