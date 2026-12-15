@@ -34,6 +34,7 @@
 <a class="logo" href="{{ROOT}}" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav"><i aria-hidden="true"></i>เมนู</button>
 <nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="{{ROOT}}">หน้าแรก</a><a href="{{ROOT}}#summary">สรุปตลาด</a><a href="{{ROOT}}#stocks">Top 10</a><a href="{{ROOT}}stock-return-calculator/">คำนวณผลตอบแทน</a><a href="{{ROOT}}savings-calculator/">คำนวณเงินออม</a><a href="{{ROOT}}#news">ข่าวหุ้น</a><a href="{{ROOT}}articles/">บทความ</a><a href="{{ROOT}}about/">เกี่ยวกับเรา</a></nav>
+<button class="tbtn sbtn" type="button" data-root="{{ROOT}}" aria-label="ค้นหา" title="ค้นหา (กด /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 <button class="tbtn" id="theme" type="button" aria-label="สลับธีมสว่างหรือมืด" title="สลับธีม"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 
@@ -64,6 +65,61 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
 </p>
 </div></footer>
+<div class="sdlg" id="sdlg" role="dialog" aria-modal="true" aria-label="ค้นหาในเว็บ" hidden>
+<div class="sbox">
+<form class="sform" role="search" action="{{ROOT}}search/" onsubmit="return false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+<input id="sq" name="q" type="search" placeholder="ค้นหาหุ้น บทความ ข่าว หรือสรุปตลาด" autocomplete="off" enterkeyhint="search" aria-controls="sres" aria-label="คำค้นหา">
+<button type="button" class="sclose" aria-label="ปิดการค้นหา">ปิด</button>
+</form>
+<div class="sres" id="sres" aria-live="polite"></div>
+</div>
+</div>
+<script>
+(function(){
+var root=document.querySelector(".sbtn")?document.querySelector(".sbtn").getAttribute("data-root"):"";
+var dlg=document.getElementById("sdlg"),q=document.getElementById("sq"),res=document.getElementById("sres"),idx=null,loading=null,last=null;
+var KIND={s:"หุ้น",a:"บทความ",d:"สรุปตลาด",n:"ข่าว",p:"หน้าเว็บ",t:"แท็ก",c:"หมวดข่าว"};
+function load(){if(idx)return Promise.resolve(idx);if(!loading)loading=fetch(root+"search.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(j){idx=j;return j});return loading}
+function norm(s){return (s||"").toLowerCase().replace(/\s+/g," ").trim()}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function run(){
+var v=norm(q.value);res.textContent="";
+if(!v){res.appendChild(el("p","shint","ตัวอย่าง: PTT, ปันผล, P/E, สรุปตลาด 14 ธ.ค."));return}
+load().then(function(items){
+if(norm(q.value)!==v)return;
+var words=v.split(" "),hits=[];
+items.forEach(function(it){
+var T=norm(it.t),B=T+" "+norm(it.d)+" "+norm(it.g),sc=0,okk=true;
+words.forEach(function(w){if(B.indexOf(w)<0)okk=false});
+if(!okk)return;
+if(T===v)sc+=100;else if(T.indexOf(v)===0)sc+=60;else if(T.indexOf(v)>=0)sc+=30;
+sc+={s:8,a:10,p:9,t:7,c:6,d:5,n:3}[it.k]||0;
+hits.push([sc,it])});
+hits.sort(function(a,b){return b[0]-a[0]});
+res.textContent="";
+if(!hits.length){res.appendChild(el("p","shint","ไม่พบผลลัพธ์สำหรับ “"+q.value.trim()+"”"));return}
+var ul=el("ul","slist");
+hits.slice(0,30).forEach(function(h){var it=h[1],li=el("li"),a=el("a");
+a.href=/^https?:/.test(it.u)?it.u:root+it.u;if(/^https?:/.test(it.u)){a.target="_blank";a.rel="noopener"}
+a.appendChild(el("span","sk sk-"+it.k,KIND[it.k]||""));var b=el("span","sb");b.appendChild(el("b",null,it.t));if(it.d)b.appendChild(el("small",null,it.d));a.appendChild(b);li.appendChild(a);ul.appendChild(li)});
+res.appendChild(ul);
+if(hits.length>30)res.appendChild(el("p","shint","แสดง 30 จาก "+hits.length+" รายการ ลองพิมพ์ให้เจาะจงขึ้น"));
+}).catch(function(){res.textContent="";res.appendChild(el("p","shint","โหลดข้อมูลค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง"))})}
+function open(v){if(!dlg)return;last=document.activeElement;dlg.hidden=false;document.documentElement.classList.add("sopen");if(v!=null)q.value=v;q.focus();run();load()}
+function close(){dlg.hidden=true;document.documentElement.classList.remove("sopen");if(last&&last.focus)last.focus()}
+window.siteSearch=open;
+document.querySelectorAll(".sbtn").forEach(function(b){b.addEventListener("click",function(){open()})});
+dlg.querySelector(".sclose").addEventListener("click",close);
+dlg.addEventListener("click",function(e){if(e.target===dlg)close()});
+q.addEventListener("input",run);
+q.addEventListener("keydown",function(e){if(e.key==="Enter"){var a=res.querySelector("a");if(a)a.click()}});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape"&&!dlg.hidden)close();
+var t=e.target.tagName;if(e.key==="/"&&dlg.hidden&&t!=="INPUT"&&t!=="TEXTAREA"&&t!=="SELECT"){e.preventDefault();open()}});
+var p=new URLSearchParams(location.search).get("q");if(p!==null&&/\/search\/?$/.test(location.pathname))open(p);
+})();
+</script>
 <nav class="tabbar" aria-label="เมนูลัด">
 <a href="{{ROOT}}#summary" data-tab="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>สรุปตลาด</span></a>
 <a href="{{ROOT}}#news" data-tab="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>ข่าวหุ้น</span></a>

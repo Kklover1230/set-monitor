@@ -1065,6 +1065,55 @@ def render_calc_page(c: dict, home_html: str, news: list[dict], now: datetime, b
                        f'<p class="lead">{esc(c["lead"])}</p>', body, graph, news, now, base)
 
 
+# ---- ค้นหาในเว็บ: site/search.json (ค้นในเบราว์เซอร์) และหน้า /search/
+PRICES_MAP: dict = {}
+
+
+def build_search_index(articles: list[dict], arch: list[dict], pages: list[dict], news: list[dict]) -> list[dict]:
+    """k = ประเภท: s หุ้น, a บทความ, t แท็ก, d สรุปตลาด, p หน้าเว็บ, c หมวดข่าว, n ข่าว"""
+    items = []
+    for a in articles:
+        items.append({"k": "a", "t": a["title"], "d": a["desc"], "g": " ".join(a["tags"]), "u": art_url(a)})
+    for t in all_tags(articles):
+        n = sum(1 for a in articles if tag_slug(t) in {tag_slug(x) for x in a["tags"]})
+        items.append({"k": "t", "t": f"#{t}", "d": f"บทความแท็ก {t} {n} บทความ", "g": t, "u": tag_url(t)})
+    fixed = [("", "หน้าแรก SET Monitor", "ดัชนี SET ล่าสุด สรุปตลาด Top 10 ดัชนี ข่าวหุ้น", "set index ราคาหุ้นวันนี้"),
+             ("summary/", "สรุปตลาดหุ้นไทยย้อนหลัง", "สรุปตลาดทุกวันทำการจากราคาปิด", "สรุปตลาด ย้อนหลัง"),
+             ("articles/", "บทความทั้งหมด", "ความรู้การลงทุนหุ้นไทย", "บทความ")]
+    fixed += [(f'{c["slug"]}/', c["h1"], c["desc"], c["title"]) for c in CALC_PAGES]
+    fixed += [(f'{p["slug"]}/', p["title"], p["desc"], "about เกี่ยวกับ ติดต่อ ข้อจำกัดความรับผิดชอบ") for p in pages]
+    items += [{"k": "p", "t": t, "d": d, "g": g, "u": u} for u, t, d, g in fixed]
+    for s in arch:
+        items.append({"k": "d", "t": f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}',
+                      "d": re.sub(r"<[^>]+>", "", s.get("lead") or "")[:140],
+                      "g": s["date"], "u": f'summary/{s["date"]}/'})
+    for c in news:
+        if c["items"]:
+            items.append({"k": "c", "t": c["name"], "d": f'ข่าวล่าสุด {len(c["items"])} ข่าว', "g": "ข่าว",
+                          "u": rel_url(c["slug"])})
+            for i in c["items"][:40]:
+                items.append({"k": "n", "t": i["title"], "d": i.get("source") or "", "g": c["name"], "u": i["link"]})
+    for sym, px in sorted(PRICES_MAP.items()):
+        items.append({"k": "s", "t": sym, "d": f"ราคาล่าสุด {px:,.2f} บาท · กดเพื่อคำนวณผลตอบแทน", "g": "หุ้น",
+                      "u": f"stock-return-calculator/?sym={sym}"})
+    return items
+
+
+def render_search_page(news: list[dict], now: datetime, base: str) -> str:
+    pre, path = "../", "search/"
+    body = ('<section class="spage" style="padding-top:12px"><form class="sform" role="search" '
+            'onsubmit="window.siteSearch&&window.siteSearch(this.q.value);return false">'
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+            '<input name="q" type="search" placeholder="ค้นหาหุ้น บทความ ข่าว หรือสรุปตลาด" aria-label="คำค้นหา">'
+            '<button type="submit">ค้นหา</button></form>'
+            '<p class="note">พิมพ์ชื่อย่อหุ้น เช่น PTT หรือคำอย่าง ปันผล, P/E, สรุปตลาด แล้วกดค้นหา '
+            'กดปุ่มรูปแว่นขยายที่หัวเว็บเพื่อค้นหาจากหน้าไหนก็ได้</p></section>')
+    html_ = simple_page(pre, path, f"ค้นหา | {SITE_NAME}", "ค้นหาหุ้น บทความ ข่าว และสรุปตลาดหุ้นไทยใน SET Monitor",
+                        "ค้นหาในเว็บ", f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">ค้นหา</span>',
+                        "", body, [], news, now, base)
+    return re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex,follow">', html_, count=1)
+
+
 # ---------------------------------------------------------------- เว็บ/SEO
 def site_url() -> str:
     u = os.environ.get("SITE_URL", "").strip()
@@ -1360,7 +1409,9 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "@context": "https://schema.org",
         "@graph": [
             {"@type": "WebSite", "name": SITE_NAME, "inLanguage": "th",
-             **({"url": base} if base else {})},
+             **({"url": base, "potentialAction": {"@type": "SearchAction",
+                                                  "target": base + "search/?q={search_term_string}",
+                                                  "query-input": "required name=search_term_string"}} if base else {})},
             {"@type": "WebPage", "name": title, "description": desc, "inLanguage": "th",
              "dateModified": now.isoformat(),
              **({"url": base} if base else {})},
@@ -1383,6 +1434,8 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         board_note = f"ข้อมูลปิดตลาดวันที่ {thai_date(data_date)}"
     prices = {r["symbol"]: round(r["close"], 2) for r in sorted(board_rows or fresh, key=lambda r: r["symbol"])}
     prices_json = json.dumps(prices, ensure_ascii=False).replace("<", "\\u003c")
+    global PRICES_MAP
+    PRICES_MAP = prices
     for k in ("SUMMARY", "PRICES_JSON", "FOOTER_NAV", "FAQ"):
         if "{{" + k + "}}" not in tpl:
             print(f"คำเตือน: template.html ไม่มีช่อง {{{{{k}}}}} ไฟล์ใน repo อาจเป็นเวอร์ชันเก่า ควรแทนที่ด้วยไฟล์ล่าสุด",
@@ -1690,6 +1743,13 @@ def main() -> int:
         (folder / "index.html").write_text(render_static_page(pg, news, now, base), encoding="utf-8")
         if base:
             urls.append((base + f'{pg["slug"]}/', now.date()))
+    try:  # ค้นหาในเว็บ
+        (out / "search.json").write_text(json.dumps(build_search_index(articles, arch, pages, news),
+                                                    ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (out / "search").mkdir(exist_ok=True)
+        (out / "search" / "index.html").write_text(render_search_page(news, now, base), encoding="utf-8")
+    except Exception as e:
+        print("คำเตือน: สร้างข้อมูลค้นหาไม่ได้:", repr(e), file=sys.stderr)
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
     if (ROOT / "admin").is_dir():
