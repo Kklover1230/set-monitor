@@ -282,6 +282,24 @@ button{background:var(--p);color:var(--on-p);border:0;padding:8px 16px;font:inhe
 .tags a[aria-current]{background:var(--p);border-color:var(--p);color:var(--on-p)}
 .tagnav{margin:16px 0 0}
 .lead{font-size:18px;color:var(--mute);max-width:720px;margin:6px 0 0}
+/* แถบเมนูล่าง (มือถือ) */
+.tabbar{display:none}
+@media(max-width:860px){
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:25;height:calc(64px + env(safe-area-inset-bottom,0px));padding:0 4px env(safe-area-inset-bottom,0px);background:color-mix(in srgb,var(--card) 96%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px);border-top:1px solid var(--rule);box-shadow:0 -4px 16px rgba(24,28,28,.06)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:64px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:500;line-height:1.2;-webkit-tap-highlight-color:transparent;position:relative}
+.tabbar a+a::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--rule);opacity:.7}
+.tabbar a.home::before,.tabbar a.home+a::before{display:none}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar a[aria-current]{color:var(--p);font-weight:600}
+.tabbar a[aria-current]:not(.home)::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--p)}
+.tabbar .home{gap:5px;justify-content:flex-end;padding-bottom:9px}
+.tabbar .home i{display:grid;place-items:center;width:56px;height:56px;margin-top:-30px;border-radius:50%;background:var(--p);color:var(--on-p);box-shadow:0 6px 16px color-mix(in srgb,var(--p) 40%,transparent);border:4px solid var(--card);transition:transform var(--ease)}
+.tabbar .home:active i{transform:scale(.94)}
+.tabbar .home svg{width:26px;height:26px;stroke-width:2.4}
+#totop{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media print{.tabbar{display:none}}
 /* เมนูมือถือ */
 .menu-btn{display:none;margin-left:auto;align-items:center;gap:8px;background:var(--low);color:var(--fg);border:1px solid var(--rule);border-radius:var(--r8);min-height:44px;padding:0 14px;font-size:15px;font-weight:500}
 .menu-btn i,.menu-btn i::before,.menu-btn i::after{display:block;width:18px;height:2px;background:currentColor;border-radius:1px;position:relative;transition:transform .15s ease-out}
@@ -556,6 +574,21 @@ f.addEventListener("input",draw);f.addEventListener("submit",function(e){e.preve
 {{FOOTER_NAV}}
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ · เว็บไซต์อิสระ ไม่เกี่ยวข้องกับตลาดหลักทรัพย์แห่งประเทศไทย</p>
 </div></footer>
+<nav class="tabbar" aria-label="เมนูลัด">
+<a href="#summary" data-tab="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>สรุปตลาด</span></a>
+<a href="#news" data-tab="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>ข่าวหุ้น</span></a>
+<a href="./" class="home" data-tab="home" aria-label="หน้าแรก SET Monitor"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg></i><span>หน้าแรก</span></a>
+<a href="articles/" data-tab="articles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg><span>บทความ</span></a>
+<a href="stock-return-calculator/" data-tab="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><span>คำนวณ</span></a>
+</nav>
+<script>
+(function(){
+var p=location.pathname,t="home";
+if(/\/articles\//.test(p))t="articles";else if(/calculator\//.test(p))t="calc";else if(/\/summary\//.test(p))t="summary";
+else if(/%E0%B8%82%E0%B9%88%E0%B8%B2%E0%B8%A7|ข่าวหุ้นไทย/.test(p))t="news";
+var a=document.querySelector('.tabbar [data-tab="'+t+'"]');if(a)a.setAttribute("aria-current","page");
+})();
+</script>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);

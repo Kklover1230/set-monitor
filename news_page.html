@@ -64,6 +64,21 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
 </p>
 </div></footer>
+<nav class="tabbar" aria-label="เมนูลัด">
+<a href="{{ROOT}}#summary" data-tab="summary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>สรุปตลาด</span></a>
+<a href="{{ROOT}}#news" data-tab="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>ข่าวหุ้น</span></a>
+<a href="{{ROOT}}" class="home" data-tab="home" aria-label="หน้าแรก SET Monitor"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg></i><span>หน้าแรก</span></a>
+<a href="{{ROOT}}articles/" data-tab="articles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg><span>บทความ</span></a>
+<a href="{{ROOT}}stock-return-calculator/" data-tab="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><span>คำนวณ</span></a>
+</nav>
+<script>
+(function(){
+var p=location.pathname,t="home";
+if(/\/articles\//.test(p))t="articles";else if(/calculator\//.test(p))t="calc";else if(/\/summary\//.test(p))t="summary";
+else if(/%E0%B8%82%E0%B9%88%E0%B8%B2%E0%B8%A7|ข่าวหุ้นไทย/.test(p))t="news";
+var a=document.querySelector('.tabbar [data-tab="'+t+'"]');if(a)a.setAttribute("aria-current","page");
+})();
+</script>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
