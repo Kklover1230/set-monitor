@@ -50,3 +50,16 @@ collections:
       - {label: "ฉบับร่าง (ยังไม่แสดงบนเว็บ)", name: draft, widget: boolean, default: false, required: false}
       - {label: "เนื้อหา", name: body, widget: markdown,
          hint: "ใช้หัวข้อระดับ H2 และ H3 ในเนื้อหา (H1 คือหัวข้อบทความแล้ว)"}
+
+  # หน้าเว็บทั่วไป เช่น เกี่ยวกับเรา (แก้ได้จาก CMS)
+  - name: pages
+    label: หน้าเว็บ
+    files:
+      - label: เกี่ยวกับเรา
+        name: about
+        file: content/pages/about.md
+        fields:
+          - {label: "หัวข้อหน้า", name: title, widget: string}
+          - {label: "URL", name: slug, widget: hidden, default: about}
+          - {label: "คำอธิบายสั้น (meta description)", name: description, widget: text}
+          - {label: "เนื้อหา", name: body, widget: markdown}
