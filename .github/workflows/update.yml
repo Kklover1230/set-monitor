@@ -13,7 +13,7 @@ on:
   workflow_dispatch:   # กดรันเองได้จากแท็บ Actions (อัปเดตทั้งหมด)
 
 permissions:
-  contents: read
+  contents: write   # ให้บันทึกข้อมูลถาวร (โฟลเดอร์ data/) กลับเข้า repo ได้
   pages: write
   id-token: write
 
@@ -30,6 +30,8 @@ jobs:
       NEWS_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -49,6 +51,25 @@ jobs:
           else
             python update_site.py
           fi
+      - name: บันทึกข้อมูลถาวรลง repo (ราคาปิด และสรุปตลาดรายวันในโฟลเดอร์ data/)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -d data ] || { echo "ไม่มีโฟลเดอร์ data"; exit 0; }
+          git add data
+          if git diff --cached --quiet; then
+            echo "ไม่มีข้อมูลใหม่ที่ต้องบันทึก"
+            exit 0
+          fi
+          git commit -m "อัปเดตข้อมูลราคาปิดและสรุปตลาด"
+          for i in 1 2 3; do
+            if git pull --rebase --quiet && git push --quiet; then
+              echo "บันทึกข้อมูลลง repo แล้ว"
+              exit 0
+            fi
+            sleep $((i * 5))
+          done
+          echo "::warning::บันทึกข้อมูลลง repo ไม่สำเร็จ จะลองใหม่ในรอบถัดไป (หน้าเว็บยังอัปเดตตามปกติ)"
       - name: เก็บข้อมูลไว้ใช้ในรอบถัดไป
         uses: actions/cache/save@v5
         with:
