@@ -40,9 +40,9 @@ def closed_only(d):
         return d
     return d[[ix.date() < CUTOFF for ix in d.index]]
 SITE_NAME = "SET Monitor"
-HOME_TITLE = "เริ่มต้นลงทุนหุ้นไทย วิเคราะห์ราคาหุ้น SET วันนี้ และข่าวการลงทุนอัปเดตเรียลไทม์"
+HOME_TITLE = "เริ่มต้นลงทุนหุ้นไทย วิเคราะห์ราคาหุ้น SET วันนี้ และข่าวการลงทุน"
 HOME_DESC = ("ติดตามความเคลื่อนไหวตลาดหุ้นไทย SET Index ราคาหุ้นรายตัว บทวิเคราะห์เจาะลึก งบการเงิน "
-             "และข่าวเศรษฐกิจสำคัญ ครบจบในที่เดียวเพื่อการตัดสินใจลงทุนที่แม่นยำ")
+             "และข่าวเศรษฐกิจสำคัญ ครบจบในที่เดียว")
 NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
 ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
 MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
@@ -348,7 +348,8 @@ def fetch_index_board() -> list[dict]:
             continue
         c = float(h["Close"].iloc[-1])
         p = float(h["Close"].iloc[-2]) if len(h) >= 2 else None
-        out.append({"label": label, "close": c, "chg": c - p if p else None, "pct": (c / p - 1) * 100 if p else None})
+        out.append({"label": label, "date": h.index[-1].date(), "close": c,
+                    "chg": c - p if p else None, "pct": (c / p - 1) * 100 if p else None})
     print(f"ตารางดัชนี: {[i['label'] for i in out]}", file=sys.stderr)
     return out
 
@@ -967,7 +968,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
 
     if board_rows and live:
         at = f' เวลา {live["time"]:%H:%M} น.' if live.get("time") else ""
-        board_note = f"ข้อมูลระหว่างวัน {thai_date(live['date'])}{at} อัปเดตทุก 10 นาที"
+        board_note = f"ข้อมูลระหว่างวัน {thai_date(live['date'])}{at}"
     else:
         board_note = f"ข้อมูลปิดตลาดวันที่ {thai_date(data_date)}"
     prices = {r["symbol"]: round(r["close"], 2) for r in sorted(board_rows or fresh, key=lambda r: r["symbol"])}
@@ -1069,6 +1070,33 @@ def save_closes(hist: dict[date, dict]) -> None:
                       encoding="utf-8")
 
 
+INDEX_CLOSES = ROOT / "cache" / "index_closes.json"
+
+
+def fill_index_changes(board: list[dict], now: datetime) -> None:
+    """Yahoo มักให้ดัชนีแค่วันล่าสุด จึงเก็บราคาปิดของแต่ละดัชนีไว้เอง แล้วใช้คำนวณส่วนต่างในวันถัดไป"""
+    try:
+        ih = json.loads(INDEX_CLOSES.read_text(encoding="utf-8"))
+    except Exception:
+        ih = {}
+    for i in board:
+        d = i.get("date")
+        if not d:
+            continue
+        rec = ih.setdefault(i["label"], {})
+        if d < now.date() or now.hour >= CLOSE_HOUR:
+            rec[d.isoformat()] = round(i["close"], 2)
+        if i["chg"] is None:
+            prior = [k for k in rec if k < d.isoformat()]
+            if prior:
+                p = rec[max(prior)]
+                i.update(chg=i["close"] - p, pct=(i["close"] / p - 1) * 100)
+        for k in sorted(rec)[:-30]:
+            del rec[k]
+    INDEX_CLOSES.parent.mkdir(exist_ok=True)
+    INDEX_CLOSES.write_text(json.dumps(ih, ensure_ascii=False), encoding="utf-8")
+
+
 def closing_set(hist: dict[date, dict], day: date) -> dict | None:
     """ข้อมูลดัชนี SET ณ ราคาปิดของวันที่ day พร้อมส่วนต่างจากวันทำการก่อนหน้า"""
     v = hist.get(day)
@@ -1148,6 +1176,8 @@ def main() -> int:
         except Exception as e:
             print("คำเตือน: ดึงตารางดัชนีล่าสุดไม่ได้:", repr(e), file=sys.stderr)
             board = None
+        if board:
+            fill_index_changes(board, now)
         if board and live:  # ให้แถว SET ตรงกับตัวเลขที่ส่วนหัว
             board = [dict(i, close=live["close"], chg=live["chg"], pct=live["pct"]) if i["label"] == "SET" else i
                      for i in board]
