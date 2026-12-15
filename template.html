@@ -251,7 +251,11 @@ button{background:var(--p);color:var(--on-p);border:0;padding:8px 16px;font:inhe
 .cover{display:block;width:100%;max-width:960px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:var(--r16);border:1px solid var(--rule);margin:8px 0 24px}
 .byline{color:var(--mute);font-size:14px;margin:4px 0 0}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0;padding:0;list-style:none}
-.tags li{background:var(--low);border:1px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:14px;color:var(--mute)}
+.tags li{display:flex}
+.tags a{display:inline-flex;align-items:center;min-height:36px;background:var(--low);border:1px solid var(--rule);border-radius:999px;padding:4px 14px;font-size:14px;color:var(--mute);text-decoration:none;transition:background var(--ease),color var(--ease),border-color var(--ease)}
+.tags a:hover{border-color:var(--p);color:var(--p)}
+.tags a[aria-current]{background:var(--p);border-color:var(--p);color:var(--on-p)}
+.tagnav{margin:16px 0 0}
 .lead{font-size:18px;color:var(--mute);max-width:720px;margin:6px 0 0}
 /* เมนูมือถือ */
 .menu-btn{display:none;margin-left:auto;align-items:center;gap:8px;background:var(--low);color:var(--fg);border:1px solid var(--rule);border-radius:var(--r8);min-height:44px;padding:0 14px;font-size:15px;font-weight:500}
