@@ -316,18 +316,23 @@ def fetch_live_set() -> dict | None:
     if not len(d):
         return None
     last, day = d.iloc[-1], d.index[-1].date()
-    price, ts = float(last["Close"]), None
+    price, ts, spark = float(last["Close"]), None, []
     try:
         m = t.history(period="1d", interval="1m", auto_adjust=False).dropna(subset=["Close"])
         if len(m) and m.index[-1].date() == day:
             price = float(m["Close"].iloc[-1])
             ts = m.index[-1].to_pydatetime().astimezone(TZ)
+            # จุดสำหรับกราฟเส้นในส่วนหัว: เก็บทุก 5 นาที และจุดล่าสุดเสมอ
+            for i, (k, v) in enumerate(m["Close"].items()):
+                tt = k.to_pydatetime().astimezone(TZ)
+                if tt.minute % 5 == 0 or i == len(m) - 1:
+                    spark.append((tt.hour * 60 + tt.minute, float(v)))
     except Exception as e:
         print("คำเตือน: ดึงราคาระหว่างวันไม่ได้ ใช้ราคารายวันแทน:", repr(e), file=sys.stderr)
     prev = float(d.iloc[-2]["Close"]) if len(d) >= 2 else None
     hi, lo = float(last["High"]), float(last["Low"])
     print(f"SET ล่าสุด {price:,.2f} วันที่ {day} เวลา {ts}", file=sys.stderr)
-    return {"label": "SET", "date": day, "close": price, "time": ts, "prev": prev,
+    return {"label": "SET", "date": day, "close": price, "time": ts, "prev": prev, "spark": spark,
             "high": max(hi, price) if ok(hi) else None, "low": min(lo, price) if ok(lo) else None,
             "chg": price - prev if prev else None, "pct": (price / prev - 1) * 100 if prev else None}
 
@@ -734,7 +739,7 @@ def render_rows(top: list[dict]) -> str:
     out = []
     for i, r in enumerate(top):
         c = cls(r["chg"])
-        color = "var(--y)" if i == 0 else "var(--g)"
+        color = "var(--a)" if i == 0 else "var(--p)"
         w = max(2, round(r["value"] / mx * 100))
         out.append(
             f'<tr><td class="mono">{i + 1}</td>'
@@ -895,6 +900,47 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
             f'<aside class="card g sumstat" aria-label="ตัวเลขสำคัญของวัน">{"".join(st)}</aside></div>')
 
 
+def render_spark(idx: dict | None) -> str:
+    """กราฟเส้นดัชนี SET ระหว่างวัน (SVG) แกนเวลา 10:00-16:40 น. เส้นประคือราคาปิดวันก่อน"""
+    pts = (idx or {}).get("spark") or []
+    if len(pts) < 2:
+        return ""
+    t0, t1 = 9 * 60 + 55, 16 * 60 + 40
+    prev = idx.get("prev")
+    vals = [v for _, v in pts] + ([prev] if prev else [])
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.12 or 1
+    lo, hi = lo - pad, hi + pad
+    W, H = 600, 150
+    x = lambda m: (min(max(m, t0), t1) - t0) / (t1 - t0) * W
+    y = lambda v: H - (v - lo) / (hi - lo) * H
+    line = " ".join(f"{x(m):.1f},{y(v):.1f}" for m, v in pts)
+    area = f"M{x(pts[0][0]):.1f},{H} L" + line.replace(" ", " L") + f" L{x(pts[-1][0]):.1f},{H} Z"
+    up = (idx.get("chg") or 0) >= 0
+    col = "var(--g)" if up else "var(--r)"
+    base = (f'<line x1="0" x2="{W}" y1="{y(prev):.1f}" y2="{y(prev):.1f}" stroke="var(--outline)" '
+            f'stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>') if prev else ""
+    lx, ly = x(pts[-1][0]), y(pts[-1][1])
+    first, last = pts[0][1], pts[-1][1]
+    label = (f"กราฟดัชนี SET ระหว่างวัน จาก {first:,.2f} ถึง {last:,.2f} จุด"
+             + (f" เทียบราคาปิดวันก่อน {prev:,.2f} จุด" if prev else ""))
+    return (f'<figure class="spark" role="img" aria-label="{esc(label)}">'
+            + (f'<div class="sleg mono"><i></i>ปิดวันก่อน {prev:,.2f}</div>' if prev else "")
+            + f'<div class="sp"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            f'<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{col}" stop-opacity=".22"/><stop offset="1" stop-color="{col}" stop-opacity="0"/>'
+            f'</linearGradient></defs>{base}'
+            f'<path d="{area}" fill="url(#sg)"/>'
+            f'<polyline points="{line}" fill="none" stroke="{col}" stroke-width="2" stroke-linejoin="round" '
+            f'stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>'
+            f'<i class="dot" style="left:{lx / W * 100:.2f}%;top:{ly / H * 100:.2f}%;background:{col}"></i></div>'
+            f'<figcaption class="mono">'
+            + "".join(f'<span style="left:{x(h * 60 + mm) / W * 100:.1f}%">{h}:{mm:02d}</span>'
+                      for h, mm in ((10, 0), (12, 30), (14, 30), (16, 30)))
+            + '</figcaption>'
+            f'</figure>')
+
+
 def render_page(top, indices, data_date, now, fresh, news, base, articles=None, live=None, movers=None,
                 board=None, board_top=None, board_rows=None) -> str:
     idx = live or next((i for i in indices if i["label"] == "SET"), None)
@@ -918,6 +964,13 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
             parts.append(f'ปิดวันก่อน {idx["prev"]:,.2f}')
         meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
+        rng = ""
+        if ok(idx["high"]) and ok(idx["low"]) and idx["high"] > idx["low"]:
+            pos = min(max((idx["close"] - idx["low"]) / (idx["high"] - idx["low"]) * 100, 0), 100)
+            rng = (f'<div class="hrng"><div class="label"><span>ช่วงแกว่งตัว{"ระหว่างวัน" if intraday else "ของวัน"}</span>'
+                   f'<span class="mono">{idx["low"]:,.2f} – {idx["high"]:,.2f}</span></div>'
+                   f'<div class="rng" role="img" aria-label="อยู่ที่ {pos:.0f}% ของช่วงต่ำสุดถึงสูงสุด">'
+                   f'<i style="left:{pos:.1f}%"></i></div></div>')
         label = ("ดัชนี SET ล่าสุด ตลาดหุ้นไทยวันนี้" if intraday
                  else f"ดัชนี SET ตลาดหุ้นไทย ปิดวันที่ {thai_date(idx['date'])}")
         chg_txt = (f' ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)' if idx["pct"] is not None else "")
@@ -930,6 +983,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         flat = len(fresh) - up - down
         close = thai_date(data_date)
         pill = ""
+        rng = ""
         meta = (f"ภาพรวมหุ้นที่ติดตาม {len(fresh)} ตัว: ขึ้น {up} · ลง {down} · ไม่เปลี่ยน {flat} "
                 f"· ไม่มีข้อมูลดัชนี SET ในรอบนี้")
         label = "ตลาดหุ้นไทยวันนี้ · ปิดตลาดวันที่"
@@ -980,7 +1034,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
-        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
+        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_spark(idx),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
         "BREADTH": render_breadth(board_rows or fresh), "BOARD_NOTE": board_note,
