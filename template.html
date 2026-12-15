@@ -534,6 +534,19 @@ table.top.sortable .sub{display:block;font-size:11px;margin-top:3px;font-weight:
 table.top.sortable .val span{min-width:0;display:block}
 .vb{display:block;width:100%;max-width:70px;margin:5px 0 0 auto;height:4px}
 }
+/* ภาพรวมตามกลุ่มอุตสาหกรรม */
+.sectors{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.sectors h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.sectors ul{list-style:none;margin:0;padding:0}
+.sectors li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 62px;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 50%,transparent)}
+.sectors li:last-child{border-bottom:0}
+.sn{font-size:14px;font-weight:500;line-height:1.35}.sn small{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
+.sbar{position:relative;height:8px;border-radius:999px;background:var(--soft)}
+.sbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--outline);opacity:.6}
+.sb{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--mute)}
+.sb.u{background:var(--g)}.sb.d{background:var(--r)}
+.sp{text-align:right;font-size:13.5px;font-weight:600}
+.sectors .note{margin-top:8px;font-size:12px}
 </style>
 </head>
 <body>

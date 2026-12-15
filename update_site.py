@@ -180,6 +180,22 @@ def fetch_set_list() -> list[str]:
 NAMES_FILE = ROOT / "data" / "names.json"
 SET_LIST_TH = SET_LIST_URL.replace("_en_US", "_th_TH")
 NAMES: dict[str, str] = {}
+INDUSTRIES: dict[str, str] = {}  # ชื่อย่อ -> กลุ่มอุตสาหกรรม (เก็บใน data/industries.json)
+IND_FILE = ROOT / "data" / "industries.json"
+IND_TH = [("agro", "เกษตรและอาหาร"), ("consumer", "สินค้าอุปโภคบริโภค"), ("financ", "ธุรกิจการเงิน"),
+          ("industrial", "สินค้าอุตสาหกรรม"), ("property", "อสังหาฯ และก่อสร้าง"), ("resource", "ทรัพยากร"),
+          ("service", "บริการ"), ("tech", "เทคโนโลยี")]
+IND_SHORT = {"เกษตรและอุตสาหกรรมอาหาร": "เกษตรและอาหาร", "อสังหาริมทรัพย์และก่อสร้าง": "อสังหาฯ และก่อสร้าง"}
+IND_LAST: dict[str, str] = {}  # กลุ่มอุตสาหกรรมที่อ่านได้จากไฟล์รายชื่อรอบล่าสุด
+
+
+def industry_th(v: str) -> str:
+    v = re.sub(r"\s+", " ", str(v)).strip()
+    low = v.lower()
+    for k, th in IND_TH:
+        if k in low:
+            return th
+    return IND_SHORT.get(v, v)
 
 
 def fetch_company_names() -> dict[str, str]:
@@ -189,6 +205,8 @@ def fetch_company_names() -> dict[str, str]:
 
     import pandas as pd
     sym_h, name_h = ("symbol", "หลักทรัพย์", "ชื่อย่อ", "ชื่อย่อหลักทรัพย์"), ("company", "company name", "บริษัท", "ชื่อบริษัท")
+    ind_h = ("industry", "กลุ่มอุตสาหกรรม")
+    best: dict[str, str] = {}
     for url in (SET_LIST_TH, SET_LIST_URL):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -206,19 +224,26 @@ def fetch_company_names() -> dict[str, str]:
                     hdr = [str(c).strip().lower() for c in t.iloc[r]]
                     si = next((i for i, h in enumerate(hdr) if h in sym_h), None)
                     ni = next((i for i, h in enumerate(hdr) if h in name_h), None)
+                    ii = next((i for i, h in enumerate(hdr) if h in ind_h), None)
                     if si is None or ni is None:
                         continue
                     for _, row in t.iloc[r + 1:].iterrows():
                         s, n = str(row[si]).strip().upper(), str(row[ni]).strip()
                         if SYM_RE.match(s) and n:
                             out[s] = re.sub(r"\s+", " ", n)
+                            if ii is not None and str(row[ii]).strip() and s not in IND_LAST:
+                                IND_LAST[s] = industry_th(row[ii])
                     break
-            if len(out) >= 100:
+            if len(out) >= 100 and not best:
                 print(f"ชื่อบริษัท {len(out)} รายการจาก {url.rsplit('/', 1)[-1]}", file=sys.stderr)
-                return out
+                best = out
+            if best and len(IND_LAST) >= 100:  # มีทั้งชื่อและกลุ่มอุตสาหกรรมแล้ว
+                break
         except Exception as e:
             print(f"คำเตือน: โหลดชื่อบริษัทจาก {url.rsplit('/', 1)[-1]} ไม่ได้: {e!r}", file=sys.stderr)
-    return {}
+    if IND_LAST:
+        print(f"กลุ่มอุตสาหกรรม {len(IND_LAST)} รายการ", file=sys.stderr)
+    return best
 
 
 def load_names(fetch: bool) -> dict[str, str]:
@@ -235,6 +260,17 @@ def load_names(fetch: bool) -> dict[str, str]:
                 NAMES_FILE.write_text(json.dumps(dict(sorted(merged.items())), ensure_ascii=False, indent=0),
                                       encoding="utf-8")
             names = merged
+    global INDUSTRIES
+    try:
+        INDUSTRIES = json.loads(IND_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        INDUSTRIES = {}
+    if IND_LAST:
+        merged = {**INDUSTRIES, **IND_LAST}
+        if merged != INDUSTRIES:
+            IND_FILE.parent.mkdir(exist_ok=True)
+            IND_FILE.write_text(json.dumps(dict(sorted(merged.items())), ensure_ascii=False, indent=0), encoding="utf-8")
+        INDUSTRIES = merged
     return names
 
 
@@ -1310,6 +1346,36 @@ def render_movers(fresh: list[dict], tag: str = "SET100") -> str:
     return col(f"หุ้นขึ้นสูงสุด{tag}", gain, "mvu") + col(f"หุ้นลงสูงสุด{tag}", lose, "mvd")
 
 
+def render_sectors(rows: list[dict]) -> str:
+    """ภาพรวมตามกลุ่มอุตสาหกรรม: % เฉลี่ยถ่วงน้ำหนักด้วยมูลค่าซื้อขาย และจำนวนหุ้นขึ้น/ลง"""
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        g = INDUSTRIES.get(r["symbol"])
+        if g:
+            groups.setdefault(g, []).append(r)
+    stats = []
+    for g, rs in groups.items():
+        v = sum(r["value"] for r in rs)
+        if len(rs) < 3 or v <= 0:
+            continue
+        stats.append((g, sum(r["pct"] * r["value"] for r in rs) / v, v,
+                      sum(1 for r in rs if r["chg"] > 0), sum(1 for r in rs if r["chg"] < 0), len(rs)))
+    if len(stats) < 3:
+        return ""
+    stats.sort(key=lambda x: x[1], reverse=True)
+    mx = max(abs(x[1]) for x in stats) or 1
+    out = []
+    for g, p, v, up, dn, n in stats:
+        c = cls(p if abs(p) >= 0.005 else 0)
+        w = max(2, abs(p) / mx * 50)
+        bar = (f'<i class="sb {c}" style="{"left" if p >= 0 else "right"}:50%;width:{w:.1f}%"></i>')
+        out.append(f'<li><span class="sn">{esc(g)}<small>ขึ้น {up} · ลง {dn} · {v:,.0f} ล้านบาท</small></span>'
+                   f'<span class="sbar" aria-hidden="true">{bar}</span>'
+                   f'<span class="sp mono {c}">{sign(p)}{abs(p):.2f}%</span></li>')
+    return ('<div class="sectors"><h3>ตามกลุ่มอุตสาหกรรม</h3><ul>' + "".join(out) + '</ul>'
+            '<p class="note">% เฉลี่ยถ่วงน้ำหนักด้วยมูลค่าซื้อขายของหุ้นในกลุ่ม</p></div>')
+
+
 def render_breadth(fresh: list[dict]) -> str:
     up = sum(1 for r in fresh if r["chg"] > 0)
     down = sum(1 for r in fresh if r["chg"] < 0)
@@ -1324,6 +1390,7 @@ def render_breadth(fresh: list[dict]) -> str:
         f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>ไม่เปลี่ยน {flat}</span>'
         f'<span class="d">ลง {down}</span></div>'
         f'<p class="note">มูลค่าซื้อขายรวมโดยประมาณของหุ้นที่ติดตาม {total:,.0f} ล้านบาท</p></div>'
+        + render_sectors(fresh)
     )
 
 
