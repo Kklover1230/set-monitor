@@ -40,6 +40,9 @@ def closed_only(d):
         return d
     return d[[ix.date() < CUTOFF for ix in d.index]]
 SITE_NAME = "SET Monitor"
+HOME_TITLE = "เริ่มต้นลงทุนหุ้นไทย วิเคราะห์ราคาหุ้น SET วันนี้ และข่าวการลงทุนอัปเดตเรียลไทม์"
+HOME_DESC = ("ติดตามความเคลื่อนไหวตลาดหุ้นไทย SET Index ราคาหุ้นรายตัว บทวิเคราะห์เจาะลึก งบการเงิน "
+             "และข่าวเศรษฐกิจสำคัญ ครบจบในที่เดียวเพื่อการตัดสินใจลงทุนที่แม่นยำ")
 NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
 ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
 MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
@@ -933,6 +936,8 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         desc = (f"สรุปตลาดหุ้นไทยวันที่ {thai_date(data_date)} พร้อม {TOP_N} อันดับหุ้นมูลค่าซื้อขายโดยประมาณ "
                 f"และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
     title += f" | {SITE_NAME}"
+    # ชื่อหน้าและคำอธิบายของหน้าแรก (กำหนดเอง) แก้ได้ที่ HOME_TITLE / HOME_DESC ด้านบนของไฟล์
+    title, desc = HOME_TITLE, HOME_DESC
 
     news_nav, news_html, flat_news = render_news(home_view(news))
 
