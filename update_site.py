@@ -85,7 +85,7 @@ def rel_url(slug: str) -> str:
 
 
 def footer_nav(prefix: str, news: list[dict]) -> str:
-    links = [(prefix, "หน้าแรก"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"),
+    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"),
              (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
     links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
     links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
@@ -451,6 +451,67 @@ def render_breadth(fresh: list[dict]) -> str:
     )
 
 
+def fmt_move(r: dict) -> str:
+    return f'{esc(r["symbol"])} ({sign(r["pct"])}{abs(r["pct"]):.2f}%)'
+
+
+def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_date: date) -> str:
+    """สรุปตลาดประจำวัน สร้างจากข้อมูลที่ดึงได้เท่านั้น ไม่เดาสาเหตุและไม่อ้างข่าวภายนอก"""
+    d = thai_date(data_date)
+    paras = []
+
+    # 1) ดัชนี
+    if idx:
+        close = f'{idx["close"]:,.2f}'
+        if idx["chg"] is not None:
+            verb = "ปรับขึ้น" if idx["chg"] > 0 else ("ปรับลง" if idx["chg"] < 0 else "ไม่เปลี่ยนแปลง")
+            move = (f'{verb} {abs(idx["chg"]):,.2f} จุด ({abs(idx["pct"]):.2f}%) จากวันทำการก่อนหน้า'
+                    if idx["chg"] else verb + "จากวันทำการก่อนหน้า")
+            p1 = f'ตลาดหุ้นไทยวันที่ {d} ดัชนี SET ปิดที่ {close} จุด {move}'
+        else:
+            p1 = f'ตลาดหุ้นไทยวันที่ {d} ดัชนี SET ปิดที่ {close} จุด'
+        if ok(idx["high"]) and ok(idx["low"]):
+            p1 += f' โดยระหว่างวันแกว่งตัวในช่วง {idx["low"]:,.2f}–{idx["high"]:,.2f} จุด'
+        paras.append(p1 + "")
+    else:
+        paras.append(f'สรุปตลาดหุ้นไทยวันที่ {d} จากกลุ่มหุ้นที่ติดตาม (ไม่มีข้อมูลดัชนี SET ในรอบนี้)')
+
+    # 2) ความกว้างของตลาด
+    n = len(fresh)
+    up = sum(1 for r in fresh if r["chg"] > 0)
+    down = sum(1 for r in fresh if r["chg"] < 0)
+    flat = n - up - down
+    total = sum(r["value"] for r in fresh)
+    if up >= 2 * max(down, 1) and up > down:
+        tone = "จำนวนหุ้นที่ปรับขึ้นมากกว่าหุ้นที่ปรับลงอย่างชัดเจน"
+    elif down >= 2 * max(up, 1) and down > up:
+        tone = "จำนวนหุ้นที่ปรับลงมากกว่าหุ้นที่ปรับขึ้นอย่างชัดเจน"
+    else:
+        tone = "จำนวนหุ้นที่ปรับขึ้นและปรับลงค่อนข้างใกล้เคียงกัน"
+    paras.append(
+        f'จากหุ้นที่ติดตาม {n} ตัว มี {up} ตัวปรับขึ้น {down} ตัวปรับลง และ {flat} ตัวไม่เปลี่ยนแปลง '
+        f'({up / n * 100:.0f}% ปรับขึ้น) {tone} มูลค่าซื้อขายรวมโดยประมาณของกลุ่มนี้ราว {total:,.0f} ล้านบาท')
+
+    # 3) มูลค่าซื้อขายสูงสุด
+    lead = ", ".join(f'{esc(r["symbol"])} {r["value"]:,.0f} ล้านบาท ปิดที่ {r["close"]:,.2f} บาท '
+                     f'({sign(r["pct"])}{abs(r["pct"]):.2f}%)' for r in top[:3])
+    paras.append(f'หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด 3 อันดับแรก ได้แก่ {lead}')
+
+    # 4) ขึ้น/ลงมากสุด
+    gain = sorted((r for r in fresh if r["pct"] > 0), key=lambda r: r["pct"], reverse=True)[:3]
+    lose = sorted((r for r in fresh if r["pct"] < 0), key=lambda r: r["pct"])[:3]
+    parts = []
+    if gain:
+        parts.append("หุ้นที่ปรับขึ้นสูงสุดในกลุ่มที่ติดตาม ได้แก่ " + ", ".join(fmt_move(r) for r in gain))
+    if lose:
+        parts.append("หุ้นที่ปรับลงมากที่สุด ได้แก่ " + ", ".join(fmt_move(r) for r in lose))
+    if parts:
+        paras.append(" ส่วน".join(parts) if len(parts) == 2 else parts[0])
+
+    body = "".join(f"<p>{p}</p>" for p in paras)
+    return f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันนี้ {esc(d)}</h2>{body}'
+
+
 def render_page(top, indices, data_date, now, fresh, news, base) -> str:
     idx = next((i for i in indices if i["label"] == "SET"), None)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
@@ -518,6 +579,7 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
         "MOVERS": render_movers(fresh), "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
+        "SUMMARY": render_summary(top, idx, fresh, data_date),
         "NEWS_NAV": news_nav, "NEWS": news_html,
         "FAQ": "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in FAQ),
         "FOOTER_NAV": footer_nav("./", news),
@@ -551,6 +613,29 @@ def build(rows, indices, now, news=None, base="") -> str:
     return render_page(top, indices or [], latest, now, fresh, news or [], base)
 
 
+CACHE = ROOT / "cache" / "market.json"
+
+
+def save_market(rows: list[dict], indices: list[dict]) -> None:
+    def enc(r):
+        return {k: (v.isoformat() if isinstance(v, date) else v) for k, v in r.items()}
+    CACHE.parent.mkdir(exist_ok=True)
+    CACHE.write_text(json.dumps({"rows": [enc(r) for r in rows], "indices": [enc(i) for i in indices]},
+                                ensure_ascii=False), encoding="utf-8")
+
+
+def load_market() -> tuple[list[dict], list[dict]] | None:
+    try:
+        d = json.loads(CACHE.read_text(encoding="utf-8"))
+
+        def dec(r):
+            return {k: (date.fromisoformat(v) if k == "date" else v) for k, v in r.items()}
+        return [dec(r) for r in d["rows"]], [dec(i) for i in d["indices"]]
+    except Exception as e:
+        print("คำเตือน: อ่านแคชข้อมูลตลาดไม่ได้:", repr(e), file=sys.stderr)
+        return None
+
+
 def main() -> int:
     now = datetime.now(TZ)
     base = site_url()
@@ -559,8 +644,22 @@ def main() -> int:
     except Exception as e:
         print("คำเตือน: โหลดข่าวไม่ได้:", repr(e), file=sys.stderr)
         news = []
+    news_only = "--news-only" in sys.argv
+    cached = load_market() if news_only else None
+    if news_only and not any(c["items"] for c in news):
+        print("ผิดพลาด: โหมดอัปเดตข่าว แต่โหลดข่าวไม่ได้เลย จึงไม่เผยแพร่ทับหน้าเดิม", file=sys.stderr)
+        return 1
     try:
-        page = build(fetch_stocks(load_symbols()), fetch_indices(), now, news, base)
+        if cached:
+            rows, indices = cached
+            print("ใช้ข้อมูลหุ้นจากแคช อัปเดตเฉพาะข่าว", file=sys.stderr)
+        else:
+            if news_only:
+                print("ไม่พบแคชข้อมูลหุ้น จึงดึงข้อมูลใหม่ทั้งหมด", file=sys.stderr)
+            rows, indices = fetch_stocks(load_symbols()), fetch_indices()
+        page = build(rows, indices, now, news, base)
+        if not cached:
+            save_market(rows, indices)
     except Exception as e:
         print("ผิดพลาด:", e, file=sys.stderr)
         return 1
