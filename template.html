@@ -263,7 +263,8 @@ header.site.open .menu-btn i::before{transform:translateY(6px) rotate(45deg)}
 header.site.open .menu-btn i::after{transform:translateY(-6px) rotate(-45deg)}
 @media(max-width:860px){
 header.site .wrap{position:relative;min-height:56px;gap:8px}
-.menu-btn{display:flex}
+.menu-btn{display:flex;order:3;margin-left:0}
+.tbtn{order:2;margin-left:auto}
 nav.main{display:none;position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;background:var(--card);border-bottom:1px solid var(--rule);padding:6px max(16px,env(safe-area-inset-left,0px)) 12px;box-shadow:var(--shadow-h);max-height:calc(100vh - 70px);overflow-y:auto}
 header.site.open nav.main{display:flex}
 nav.main a{padding:14px 8px;font-size:17px;color:var(--fg);border-bottom:1px solid color-mix(in srgb,var(--rule) 55%,transparent);border-radius:0}
