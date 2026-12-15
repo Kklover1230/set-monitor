@@ -102,6 +102,23 @@ ol.archive{list-style:none;margin:0;padding:0}
 ol.archive li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--soft)}
 ol.archive .idx{color:var(--mute);font-size:14px;padding-top:2px}
 ol.archive a{font-weight:700;text-decoration:none;line-height:1.45;font-size:17px}
+.sum p{max-width:72ch;margin:0 0 12px}
+.sum h2{margin-bottom:14px}
+.calc .card h3{margin:0 0 12px;font-size:16px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld label{font-size:13px;font-weight:600}
+.fld input,.fld select{width:100%;flex:none}
+.two{display:grid;grid-template-columns:1fr 84px;gap:8px}
+.hint{min-height:1.4em;margin:12px 0 0;font-size:13px;color:var(--mute)}
+.adv{margin-top:10px;border-top:1px solid var(--soft);padding-top:10px}
+.adv summary{cursor:pointer;font-size:14px;font-weight:600}
+.adv .fgrid{margin-top:12px}
+.rbig{font-size:clamp(28px,6vw,40px);font-weight:700;line-height:1.1;margin:2px 0}
+.rsub{margin:0 0 12px;font-size:15px}
+.res{margin:0}
+.res div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:15px}
+.res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;text-align:right}
 .footnav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px}
 .footnav a{color:var(--fg);text-decoration:none}
 .footnav a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:2px}
@@ -130,7 +147,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header><div class="wrap">
 <a class="logo" href="#market" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="#market">ตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
+<nav class="main" aria-label="เมนูหลัก"><a href="#market">ตลาด</a><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#indices">ดัชนี</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
 </div></header>
 
 <main class="wrap" id="content">
@@ -147,6 +164,10 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 </aside>
 </div>
 </div>
+
+<section id="summary" aria-labelledby="summary-h" class="sum">
+{{SUMMARY}}
+</section>
 
 <section id="stocks" aria-labelledby="stocks-h">
 <div class="cols2">
@@ -175,6 +196,34 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 <p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance</p>
 </section>
 
+<section id="calculator" aria-labelledby="calc-h">
+<h2 id="calc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h2>
+<div class="cols2 calc">
+<form class="card" id="calc" autocomplete="off">
+<div class="fgrid">
+<div class="fld"><label for="c-sym">หุ้น (ไม่บังคับ)</label><input id="c-sym" list="c-symlist" placeholder="เช่น PTT" maxlength="12" spellcheck="false"><datalist id="c-symlist"></datalist></div>
+<div class="fld"><label for="c-qty">จำนวนหุ้น</label><input id="c-qty" type="number" inputmode="decimal" min="0" step="any" value="100"></div>
+<div class="fld"><label for="c-buy">ราคาซื้อ (บาท/หุ้น)</label><input id="c-buy" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
+<div class="fld"><label for="c-sell">ราคาขาย/ราคาปัจจุบัน (บาท/หุ้น)</label><input id="c-sell" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
+<div class="fld"><label for="c-div">เงินปันผลที่ได้รับ (บาท/หุ้น)</label><input id="c-div" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
+<div class="fld"><label for="c-hold">ระยะเวลาถือครอง</label><div class="two"><input id="c-hold" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><select id="c-unit" aria-label="หน่วยระยะเวลา"><option value="365">ปี</option><option value="30.4375">เดือน</option><option value="1">วัน</option></select></div></div>
+</div>
+<p class="hint" id="c-hint" aria-live="polite"></p>
+<details class="adv"><summary>ตั้งค่าค่าธรรมเนียมและภาษี</summary>
+<div class="fgrid">
+<div class="fld"><label for="c-fee">ค่าคอมมิชชัน (%)</label><input id="c-fee" type="number" inputmode="decimal" min="0" step="any" value="0.15"></div>
+<div class="fld"><label for="c-vat">VAT ของค่าคอมมิชชัน (%)</label><input id="c-vat" type="number" inputmode="decimal" min="0" step="any" value="7"></div>
+<div class="fld"><label for="c-tax">ภาษีหัก ณ ที่จ่ายของปันผล (%)</label><input id="c-tax" type="number" inputmode="decimal" min="0" step="any" value="10"></div>
+</div>
+<p class="note">ค่าเริ่มต้นเป็นตัวเลขตัวอย่าง อัตราจริงแตกต่างตามโบรกเกอร์และผู้ลงทุน ปรับให้ตรงกับของคุณได้</p>
+</details>
+</form>
+<div class="card g" id="result" aria-live="polite"><h3>ผลการคำนวณ</h3><p class="note">กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที</p></div>
+</div>
+<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง ตรวจสอบกับโบรกเกอร์ก่อนตัดสินใจ รายการหุ้นและราคาปิดล่าสุดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม (ข้อมูลวันที่ {{DATA_DATE}})</p>
+<script type="application/json" id="prices">{{PRICES_JSON}}</script>
+</section>
+
 <section id="news" aria-labelledby="news-h">
 <h2 id="news-h">ข่าวหุ้นไทยล่าสุด</h2>
 {{NEWS_NAV}}
@@ -195,6 +244,61 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ
 <button id="theme" type="button" style="margin-left:12px">สลับธีม</button></p>
 </div></footer>
+<script>
+(function(){
+function calcReturn(p){
+var rate=p.fee/100*(1+p.vat/100),cost=p.buy*p.qty,buyFee=cost*rate,totalCost=cost+buyFee;
+var proceeds=p.sell*p.qty,sellFee=proceeds*rate,net=proceeds-sellFee;
+var divNet=p.div*p.qty*(1-p.tax/100);
+var profit=net+divNet-totalCost,ret=profit/totalCost,years=p.days>0?p.days/365:0;
+var ann=(years>0&&1+ret>0)?Math.pow(1+ret,1/years)-1:null;
+var be=(totalCost-divNet)/(p.qty*(1-rate));
+return {cost:cost,buyFee:buyFee,totalCost:totalCost,proceeds:proceeds,sellFee:sellFee,net:net,divNet:divNet,profit:profit,ret:ret,ann:ann,breakEven:be};
+}
+window.calcReturn=calcReturn;
+var form=document.getElementById("calc");if(!form)return;
+var P={};try{P=JSON.parse(document.getElementById("prices").textContent)}catch(e){}
+var $=function(i){return document.getElementById(i)};
+var dl=$("c-symlist");Object.keys(P).forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o)});
+function n(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
+function f(x){return x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function sg(x){return x>0?"+":(x<0?"\u2212":"")}
+function pc(x){return sg(x)+Math.abs(x*100).toFixed(2)+"%"}
+var auto=false;
+function sym(){
+var s=$("c-sym").value.trim().toUpperCase(),h=$("c-hint");
+if(P[s]!==undefined){h.textContent="ราคาปิดล่าสุดของ "+s+" คือ "+f(P[s])+" บาท";
+if(!$("c-sell").value||auto){$("c-sell").value=P[s];auto=true}}
+else{h.textContent=s?"ไม่พบ "+s+" ในรายชื่อหุ้นที่ติดตาม กรอกราคาเองได้":""}
+}
+function row(dt,dd,c){var d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");
+a.textContent=dt;b.textContent=dd;if(c)b.className=c;d.appendChild(a);d.appendChild(b);return d}
+function draw(){
+var box=$("result");box.textContent="";
+var h=document.createElement("h3");h.textContent="ผลการคำนวณ";box.appendChild(h);
+var buy=n("c-buy",NaN),sell=n("c-sell",NaN),qty=n("c-qty",NaN);
+if(!(buy>0&&sell>0&&qty>0)){var m=document.createElement("p");m.className="note";
+m.textContent="กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที";box.appendChild(m);return}
+var days=n("c-hold",0)*parseFloat($("c-unit").value);
+var r=calcReturn({buy:buy,sell:sell,qty:qty,div:n("c-div",0),fee:n("c-fee",0),vat:n("c-vat",0),tax:n("c-tax",0),days:days});
+var c=r.profit>0?"u":(r.profit<0?"d":"");
+var big=document.createElement("div");big.className="rbig mono "+c;big.textContent=sg(r.profit)+f(Math.abs(r.profit))+" บาท";box.appendChild(big);
+var sub=document.createElement("p");sub.className="rsub mono "+c;sub.textContent="ผลตอบแทนสุทธิ "+pc(r.ret);box.appendChild(sub);
+var l=document.createElement("dl");l.className="res";
+l.appendChild(row("ต้นทุนรวม (รวมค่าธรรมเนียมซื้อ)",f(r.totalCost)+" บาท"));
+l.appendChild(row("มูลค่าขายสุทธิ (หลังค่าธรรมเนียมขาย)",f(r.net)+" บาท"));
+if(r.divNet>0)l.appendChild(row("เงินปันผลสุทธิ (หลังหักภาษี)",f(r.divNet)+" บาท"));
+l.appendChild(row("ผลตอบแทนเฉพาะราคา (ก่อนค่าธรรมเนียม)",pc(sell/buy-1)));
+if(r.ann!==null)l.appendChild(row("ผลตอบแทนเฉลี่ยต่อปี (ทบต้น)",pc(r.ann)));
+l.appendChild(row("ราคาเสมอทุน",f(r.breakEven)+" บาท/หุ้น"));
+box.appendChild(l);
+}
+$("c-sym").addEventListener("input",function(){auto=auto&&true;sym();draw()});
+$("c-sell").addEventListener("input",function(){auto=false});
+form.addEventListener("input",draw);
+form.addEventListener("submit",function(e){e.preventDefault()});
+})();
+</script>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);

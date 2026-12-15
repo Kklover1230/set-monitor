@@ -85,7 +85,7 @@ def rel_url(slug: str) -> str:
 
 
 def footer_nav(prefix: str, news: list[dict]) -> str:
-    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"),
+    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#calculator", "เครื่องคิดเลขผลตอบแทนหุ้น"),
              (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
     links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
     links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
@@ -236,11 +236,12 @@ def fetch_news() -> list[dict]:
     oldest = datetime(1970, 1, 1, tzinfo=TZ)
     out = []
     for slug, name, query in CATEGORIES:
-        try:
-            items = fetch_feed(query)
-        except Exception as e:
-            print(f"คำเตือน: ดึงข่าวหมวด {name} ไม่ได้: {e!r}", file=sys.stderr)
-            items = []
+        items = []
+        for days in (1, 7):  # ข่าว 24 ชม.ล่าสุดก่อน แล้วเติมด้วยข่าว 7 วัน เพราะ Google เรียงตามความเกี่ยวข้อง ไม่ใช่เวลา
+            try:
+                items += fetch_feed(query, days)
+            except Exception as e:
+                print(f"คำเตือน: ดึงข่าวหมวด {name} ({days} วัน) ไม่ได้: {e!r}", file=sys.stderr)
         items.sort(key=lambda i: i["dt"] or oldest, reverse=True)
         seen, picked = set(), []
         for i in items:
@@ -574,7 +575,14 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]})
     ld_json = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
 
+    prices = {r["symbol"]: round(r["close"], 2) for r in sorted(fresh, key=lambda r: r["symbol"])}
+    prices_json = json.dumps(prices, ensure_ascii=False).replace("<", "\\u003c")
+    for k in ("SUMMARY", "PRICES_JSON", "FOOTER_NAV", "FAQ"):
+        if "{{" + k + "}}" not in tpl:
+            print(f"คำเตือน: template.html ไม่มีช่อง {{{{{k}}}}} ไฟล์ใน repo อาจเป็นเวอร์ชันเก่า ควรแทนที่ด้วยไฟล์ล่าสุด",
+                  file=sys.stderr)
     repl = {
+        "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
         "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta,
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
