@@ -139,7 +139,9 @@ SYM_RE = re.compile(r"^[A-Z0-9&\-]{1,12}$")
 
 
 def fetch_set_list() -> list[str]:
-    """โหลดรายชื่อบริษัทจดทะเบียนจาก SET (เฉพาะตลาด SET) คืนค่า [] ถ้าทำไม่ได้"""
+    """โหลดรายชื่อบริษัทจดทะเบียนจาก SET (ตลาด SET และ mai เหมือนที่ Yahoo Finance มี) คืนค่า [] ถ้าทำไม่ได้
+    ตั้ง MARKETS=SET ถ้าต้องการเฉพาะตลาด SET"""
+    markets = {m.strip().upper() for m in os.environ.get("MARKETS", "SET,MAI").split(",") if m.strip()}
     import io
     import urllib.request
 
@@ -164,7 +166,7 @@ def fetch_set_list() -> list[str]:
                 col = body.iloc[:, hdr.index("symbol")].str.strip().str.upper()
                 mk = next((i for i, h in enumerate(hdr) if h == "market"), None)
                 if mk is not None:
-                    col = col[body.iloc[:, mk].str.strip().str.upper() == "SET"]
+                    col = col[body.iloc[:, mk].str.strip().str.upper().isin(markets)]
                 syms = [x for x in col if SYM_RE.match(x)]
                 if len(syms) > len(best):
                     best = syms
@@ -189,7 +191,7 @@ def load_symbols() -> list[str]:
     if os.environ.get("ALL_SET", "1") != "0":
         full = fetch_set_list()
         if len(full) >= 300:
-            print(f"ใช้รายชื่อหุ้นทั้งตลาด SET จาก set.or.th {len(full)} ตัว", file=sys.stderr)
+            print(f"ใช้รายชื่อหุ้นทั้งตลาด SET และ mai จาก set.or.th {len(full)} ตัว", file=sys.stderr)
             return full
         print(f"รายชื่อจาก SET ได้ {len(full)} ตัว (น้อยเกินไป) ใช้ symbols.txt แทน", file=sys.stderr)
     out = []
@@ -201,7 +203,8 @@ def load_symbols() -> list[str]:
 
 
 def parse_stock(symbol: str, d, cut: bool = True) -> dict | None:
-    d = d[["Close", "Volume"]].dropna()
+    cols = [c for c in ("High", "Low", "Close", "Volume") if c in d.columns]
+    d = d[cols].dropna(subset=["Close", "Volume"])
     if cut:
         d = closed_only(d)
     if len(d) < 2:
@@ -210,13 +213,16 @@ def parse_stock(symbol: str, d, cut: bool = True) -> dict | None:
     if float(last["Volume"]) <= 0:
         return None
     close, pclose = float(last["Close"]), float(prev["Close"])
+    # ราคาเฉลี่ยโดยประมาณของวัน (สูง+ต่ำ+ปิด)/3 ใกล้มูลค่าซื้อขายจริงกว่าใช้ราคาปิดอย่างเดียว
+    hi, lo = float(last.get("High", close) or close), float(last.get("Low", close) or close)
+    avg = (hi + lo + close) / 3 if hi >= lo > 0 else close
     return {
         "symbol": symbol,
         "date": d.index[-1].date(),
         "close": close,
         "chg": close - pclose,
         "pct": (close / pclose - 1) * 100,
-        "value": close * float(last["Volume"]) / 1e6,  # ล้านบาท (ค่าประมาณ)
+        "value": avg * float(last["Volume"]) / 1e6,  # ล้านบาท (ค่าประมาณ)
     }
 
 
