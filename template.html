@@ -195,6 +195,10 @@ ol.archive .chg{display:block;font-size:14px;margin-top:2px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:10px 22px;border-radius:var(--r8);background:var(--p);color:var(--on-p);font-weight:600;text-decoration:none}
 .btn:hover{background:var(--pc);color:#fff}
 .cols h3 a{color:var(--p);text-decoration:none}.cols h3 a:hover{text-decoration:underline}
+.secfoot{display:flex;justify-content:flex-end;margin-top:16px}
+.seeall{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--p);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color var(--ease),background var(--ease)}
+.seeall::after{content:"→";transition:transform var(--ease)}
+.seeall:hover{border-color:var(--p)}.seeall:hover::after{transform:translateX(3px)}
 /* ข่าว */
 .menubar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 24px;padding-bottom:2px}
 .menubar::-webkit-scrollbar{display:none}

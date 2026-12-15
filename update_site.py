@@ -645,7 +645,7 @@ def render_home_articles(articles: list[dict]) -> str:
     cards = "".join(art_card(a, "./") for a in articles[:HOME_ARTICLES])
     return ('<section id="articles" aria-labelledby="articles-h"><h2 id="articles-h">บทความล่าสุด</h2>'
             f'<div class="artgrid">{cards}</div>'
-            '<p class="note"><a href="articles/"><b>ดูบทความทั้งหมด</b></a></p></section>')
+            '<div class="secfoot"><a class="seeall" href="articles/">ดูบทความทั้งหมด</a></div></section>')
 
 
 def fill(tpl: str, repl: dict) -> str:
