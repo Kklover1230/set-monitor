@@ -115,7 +115,7 @@ def rel_url(slug: str) -> str:
 
 
 def footer_nav(prefix: str, news: list[dict]) -> str:
-    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#calculator", "เครื่องคิดเลขผลตอบแทนหุ้น"),
+    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#calculator", "เครื่องคิดเลขผลตอบแทนหุ้น"), (prefix + "#savings", "เครื่องคิดเลขเงินออม"),
              (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
     links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
     links.append((prefix + "articles/", "บทความ"))
