@@ -3,7 +3,9 @@
 # ที่เหลือเป็นการเดาชื่อสัญลักษณ์ ยังไม่ได้ทดสอบ ดูผลใน log ขั้น "Run python update_site.py"
 SET,^SET.BK
 SET50,^SET50.BK
+SET50FF,^SET50FF.BK
 SET100,^SET100.BK
+SET100FF,^SET100FF.BK
 sSET,^SSET.BK
 SETHD,^SETHD.BK
 mai,^MAI.BK
