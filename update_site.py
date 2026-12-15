@@ -38,6 +38,26 @@ CATEGORIES = [
     ("analyst", "บทวิเคราะห์และแนวโน้ม", "แนวรับ แนวต้าน หุ้นไทย"),
     ("macro", "เศรษฐกิจและปัจจัยต่างประเทศ", "เฟด น้ำมัน ค่าเงินบาท หุ้นไทย"),
 ]
+THAI_URLS = True         # True: /ข่าวหุ้นไทย/ตลาดหุ้น/  False: /news/market/ (ถ้าโฮสต์มีปัญหากับ URL ภาษาไทย)
+NEWS_DIR = {True: "ข่าวหุ้นไทย", False: "news"}
+THAI_PATH = {
+    "market": "ตลาดหุ้น",
+    "earnings": "งบการเงิน-ผลประกอบการ",
+    "dividend": "เงินปันผล-xd",
+    "ipo": "ipo-หุ้นเข้าใหม่",
+    "analyst": "วิเคราะห์หุ้น-แนวรับ-แนวต้าน",
+    "macro": "เศรษฐกิจ-ปัจจัยต่างประเทศ",
+}
+FAQ = [
+    ("ตลาดหุ้นไทยเปิดซื้อขายกี่โมง?",
+     "วันทำการแบ่งเป็น 2 รอบ ประมาณ 10:00–12:30 น. และ 14:30–16:30 น. มีช่วงเปิดและปิดการซื้อขายเพิ่มเติม และหยุดตามวันหยุดราชการ"),
+    ("หุ้นไทยขึ้นหรือลงได้สูงสุดวันละเท่าไร?",
+     "หุ้นส่วนใหญ่ขึ้นหรือลงได้ไม่เกิน 30% จากราคาปิดวันก่อน และราคาขยับเป็นช่วง (ticks) ตามระดับราคา"),
+    ("ซื้อขายหุ้นไทยขั้นต่ำกี่หุ้น?",
+     "โดยทั่วไปซื้อขายครั้งละ 100 หุ้น (1 board lot) ส่วนจำนวนน้อยกว่านั้นซื้อขายในกระดานแยก"),
+    ("ดัชนี SET, SET50, SET100 และ mai ต่างกันอย่างไร?",
+     "SET ครอบคลุมหุ้นทั้งตลาด SET50 และ SET100 วัดหุ้นขนาดใหญ่ที่มีสภาพคล่อง ส่วน mai คือตลาดของบริษัทขนาดเล็กที่กำลังเติบโต"),
+]
 TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
              "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
@@ -52,6 +72,25 @@ def ok(x) -> bool:
 
 def esc(t: str) -> str:
     return html.escape(t, quote=True)
+
+
+def page_dir(slug: str) -> tuple[str, str]:
+    return (NEWS_DIR[True], THAI_PATH[slug]) if THAI_URLS else (NEWS_DIR[False], slug)
+
+
+def rel_url(slug: str) -> str:
+    """เส้นทางของหน้าหมวดข่าวเทียบกับรากเว็บ (เข้ารหัสเปอร์เซ็นต์แล้ว) เช่น %E0%B8%82.../..../"""
+    d, p = page_dir(slug)
+    return f"{urllib.parse.quote(d)}/{urllib.parse.quote(p)}/"
+
+
+def footer_nav(prefix: str, news: list[dict]) -> str:
+    links = [(prefix, "หน้าแรก"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"),
+             (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
+    links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
+    links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
+    return ('<nav class="footnav" aria-label="ลิงก์สำคัญ">'
+            + "".join(f'<a href="{esc(h)}">{esc(t)}</a>' for h, t in links) + "</nav>")
 
 
 # ---------------------------------------------------------------- หุ้น
@@ -243,7 +282,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
             continue
         k = len(chips)
         tone, num = ("c1" if k % 2 == 0 else "c2"), f"{k + 1:02d}"
-        chips.append(f'<a class="{tone}" href="news/{c["slug"]}.html">{esc(c["name"])}</a>')
+        chips.append(f'<a class="{tone}" href="{rel_url(c["slug"])}">{esc(c["name"])}</a>')
         lis = []
         for i in c["items"]:
             when = ""
@@ -256,7 +295,7 @@ def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
                        f'{esc(i["title"])}</a><span class="meta">{meta}</span></li>')
         more = ""
         if c.get("total"):
-            more = (f'<a class="more" href="news/{c["slug"]}.html">'
+            more = (f'<a class="more" href="{rel_url(c["slug"])}">'
                     f'อ่านข่าวเพิ่มเติม</a>')
         blocks.append(f'<div class="newscat {tone}" id="news-{c["slug"]}"><h3><span class="num">{num}</span>'
                       f'<span>{esc(c["name"])}</span></h3>'
@@ -275,7 +314,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
         cur = ' aria-current="page"' if c["slug"] == cat["slug"] else ""
         if cur:
             tone = t
-        chips.append(f'<a class="{t}" href="{c["slug"]}.html"{cur}>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{t}" href="../../{rel_url(c["slug"])}"{cur}>{esc(c["name"])}</a>')
     lis = []
     for n, i in enumerate(cat["items"], 1):
         when = ""
@@ -287,10 +326,13 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
                    f'<a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">{esc(i["title"])}</a>'
                    f'<span class="meta">{meta}</span></div></li>')
     name, count = cat["name"], len(cat["items"])
-    title = f"{name} {count} ข่าวล่าสุด | {SITE_NAME}"
-    desc = (f"รวมหัวข้อ{name} {count} ข่าวล่าสุดของตลาดหุ้นไทย อัปเดต {thai_date(now.date())} "
-            f"ลิงก์ไปยังเว็บไซต์สำนักข่าวต้นทาง")
-    url = f"{base}news/{cat['slug']}.html" if base else ""
+    kw = name if "หุ้น" in name else f"{name} หุ้นไทย"
+    title = f"{kw} ล่าสุดวันนี้ {thai_date(now.date())} | {SITE_NAME}"
+    heads = "; ".join(i["title"][:45] for i in cat["items"][:2])
+    desc = f"{kw} ล่าสุด: {heads} อัปเดต {thai_date(now.date())} รวม {count} หัวข้อข่าวหุ้นไทย ลิงก์ไปยังสำนักข่าวต้นทาง"
+    if len(desc) > 160:
+        desc = desc[:157].rstrip() + "…"
+    url = f"{base}{rel_url(cat['slug'])}" if base else ""
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
     graph = [
         {"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
@@ -307,7 +349,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
     repl = {
         "STYLE": style, "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld,
-        "NAME": esc(name), "TONE": tone, "COUNT": str(count), "CHIPS": "".join(chips),
+        "NAME": esc(name), "ROOT": "../../", "FOOTER_NAV": footer_nav("../../", news), "TONE": tone, "COUNT": str(count), "CHIPS": "".join(chips),
         "LIST": "".join(lis),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
         "UPDATED_ISO": now.isoformat(timespec="minutes"),
@@ -467,6 +509,8 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
             "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": i["link"], "name": i["title"]}
                                 for n, i in enumerate(flat_news[:20])],
         })
+    ld["@graph"].append({"@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]})
     ld_json = json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")
 
     repl = {
@@ -475,6 +519,8 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
         "MOVERS": render_movers(fresh), "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
         "NEWS_NAV": news_nav, "NEWS": news_html,
+        "FAQ": "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in FAQ),
+        "FOOTER_NAV": footer_nav("./", news),
         "DATA_DATE": thai_date(data_date),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
         "UPDATED_ISO": now.isoformat(timespec="minutes"),
@@ -482,6 +528,16 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
     return tpl
+
+
+def render_404(base: str) -> str:
+    style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
+    home = esc(base or "/")
+    return (f'<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ไม่พบหน้าที่ค้นหา | {SITE_NAME}</title>'
+            '<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<style>{style}</style></head><body><main class="wrap" style="padding:80px 20px">'
+            f'<h1>ไม่พบหน้าที่ค้นหา</h1><p>หน้านี้อาจถูกย้ายหรือลบไปแล้ว</p>'
+            f'<p><a href="{home}"><b>กลับไปหน้าแรก {SITE_NAME}</b></a></p></main></body></html>')
 
 
 def build(rows, indices, now, news=None, base="") -> str:
@@ -513,12 +569,14 @@ def main() -> int:
     (out / "index.html").write_text(page, encoding="utf-8")
     urls = [base] if base else []
     cats = [c for c in news if c["items"]]
-    if cats:
-        (out / "news").mkdir(exist_ok=True)
     for c in cats:
-        (out / "news" / f"{c['slug']}.html").write_text(render_news_page(c, news, now, base), encoding="utf-8")
+        d, p = page_dir(c["slug"])
+        folder = out / d / p
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_news_page(c, news, now, base), encoding="utf-8")
         if base:
-            urls.append(f"{base}news/{c['slug']}.html")
+            urls.append(base + rel_url(c["slug"]))
+    (out / "404.html").write_text(render_404(base), encoding="utf-8")
     if base:
         (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
         entries = "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{now.date().isoformat()}</lastmod>"
