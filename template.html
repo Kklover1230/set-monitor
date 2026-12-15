@@ -185,13 +185,34 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 @media(max-width:600px){table{font-size:14px}th,td{padding:10px 6px}.movers{grid-template-columns:minmax(0,1fr)}}
 /* หน้ารวมข่าวใช้โทนสงบ */
 .calm h2::before{width:4px;height:20px;box-shadow:none;border-radius:2px}
+/* บทความ */
+.artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.artcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r8);overflow:hidden;text-decoration:none}
+.artcard:hover{border-color:var(--g)}
+.artcard img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:var(--soft)}
+.artcard div{padding:14px 16px 16px}
+.artcard h3{margin:0 0 6px;font-size:18px}
+.artcard p{margin:0;color:var(--mute);font-size:15px}
+.artcard time{display:block;color:var(--mute);font-size:13px;margin-bottom:4px}
+.prose{max-width:720px;font-size:17.5px;line-height:1.8}
+.prose h2{font-size:24px;margin:36px 0 12px}.prose h2::before{width:4px;height:22px;box-shadow:none;border-radius:2px}
+.prose h3{font-size:20px;margin:28px 0 8px}
+.prose img{height:auto;border-radius:var(--r8)}
+.prose blockquote{margin:20px 0;padding:8px 18px;border-left:4px solid var(--y);background:var(--card);color:var(--mute)}
+.prose table{margin:16px 0}.prose pre{overflow-x:auto;background:var(--card);padding:14px;border-radius:8px}
+.prose a{color:var(--gd);text-underline-offset:3px}
+.cover{display:block;width:100%;max-width:960px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:var(--r8);margin:8px 0 24px}
+.byline{color:var(--mute);font-size:14px;margin:4px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0;padding:0;list-style:none}
+.tags li{border:1px solid var(--rule);border-radius:999px;padding:2px 12px;font-size:14px;color:var(--mute)}
+.lead{font-size:18px;color:var(--mute);max-width:720px;margin:6px 0 0}
 </style>
 </head>
 <body>
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="site"><div class="wrap">
 <a class="logo" href="./" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#news">ข่าวหุ้น</a><a href="#guide">คู่มือ</a></nav>
+<nav class="main" aria-label="เมนูหลัก"><a href="#summary">สรุปตลาด</a><a href="#stocks">Top {{TOP_N}}</a><a href="#indices">ดัชนี</a><a href="#calculator">คำนวณผลตอบแทน</a><a href="#news">ข่าวหุ้น</a><a href="articles/">บทความ</a><a href="#guide">คู่มือ</a></nav>
 </div></header>
 
 <div class="hero" id="market"><div class="wrap">
@@ -267,6 +288,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
 </section>
 
+{{ARTICLES}}
 <section id="news" aria-labelledby="news-h">
 <h2 id="news-h">ข่าวหุ้นไทยล่าสุด</h2>
 {{NEWS_NAV}}

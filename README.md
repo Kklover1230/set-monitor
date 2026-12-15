@@ -8,6 +8,7 @@
 - `template.html`   ธีมหน้าเว็บ (ขาว-ดำ เหลือง เขียว)
 - `symbols.txt`     รายชื่อหุ้นที่ใช้จัดอันดับ (แก้ได้)
 - `.github/workflows/update.yml`  ตั้งเวลาและเผยแพร่
+- `admin/`, `content/`, `article_page.html`, `cms-auth/`  ระบบเขียนบทความด้วย Decap CMS (ดูวิธีติดตั้งใน `CMS-SETUP.md`)
 
 ## ติดตั้ง
 1. สร้าง repository ใหม่บน GitHub แล้วอัปโหลดไฟล์ทั้งหมดในโฟลเดอร์นี้ (รวมโฟลเดอร์ `.github`)

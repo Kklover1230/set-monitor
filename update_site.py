@@ -2,7 +2,7 @@
 """สร้างหน้าเว็บ SET Monitor จาก Yahoo Finance (yfinance) + หัวข้อข่าวหุ้นไทยจาก Google News RSS
 
 ใช้งาน:  python update_site.py
-ผลลัพธ์: site/index.html, site/robots.txt, site/sitemap.xml
+ผลลัพธ์: site/index.html, site/articles/, site/admin/, site/robots.txt, site/sitemap.xml
 ถ้าข้อมูลหุ้นไม่ครบหรือดึงไม่ได้ สคริปต์จะจบด้วย exit code 1 เพื่อไม่ให้เผยแพร่หน้าที่ผิดพลาด
 (ข่าวเป็นข้อมูลเสริม ถ้าโหลดไม่ได้ หน้าเว็บยังสร้างได้ตามปกติ)
 """
@@ -10,6 +10,7 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.parse
 import urllib.request
@@ -100,6 +101,7 @@ def footer_nav(prefix: str, news: list[dict]) -> str:
     links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#calculator", "เครื่องคิดเลขผลตอบแทนหุ้น"),
              (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
     links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
+    links.append((prefix + "articles/", "บทความ"))
     links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
     return ('<nav class="footnav" aria-label="ลิงก์สำคัญ">'
             + "".join(f'<a href="{esc(h)}">{esc(t)}</a>' for h, t in links) + "</nav>")
@@ -445,6 +447,195 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
     return tpl
 
 
+# ---------------------------------------------------------------- บทความ (เขียนผ่าน Decap CMS)
+ARTICLES_DIR = ROOT / "content" / "articles"
+IMAGES_DIR = ROOT / "content" / "images"
+SLUG_OK = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+HOME_ARTICLES = 3        # จำนวนบทความล่าสุดที่แสดงในหน้าแรก
+FRONT = re.compile(r"^﻿?---\s*\n(.*?)\n---\s*(?:\n(.*))?$", re.S)
+
+
+def as_dt(v) -> datetime | None:
+    if isinstance(v, datetime):
+        return v if v.tzinfo else v.replace(tzinfo=TZ)
+    if isinstance(v, date):
+        return datetime(v.year, v.month, v.day, tzinfo=TZ)
+    if isinstance(v, str) and v.strip():
+        try:
+            d = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=TZ)
+        except ValueError:
+            return None
+    return None
+
+
+def load_articles(now: datetime) -> list[dict]:
+    """อ่านบทความ Markdown จาก content/articles ข้ามฉบับร่าง บทความที่ตั้งเวลาไว้ในอนาคต และไฟล์ที่ข้อมูลไม่ครบ"""
+    if not ARTICLES_DIR.is_dir():
+        return []
+    import markdown
+    import yaml
+
+    out, seen = [], set()
+    for f in sorted(ARTICLES_DIR.glob("*.md")):
+        m = FRONT.match(f.read_text(encoding="utf-8"))
+        if not m:
+            print(f"คำเตือน: {f.name} ไม่มีส่วนหัว --- จึงข้าม", file=sys.stderr)
+            continue
+        try:
+            meta = yaml.safe_load(m.group(1)) or {}
+        except yaml.YAMLError as e:
+            print(f"คำเตือน: อ่านส่วนหัวของ {f.name} ไม่ได้: {e}", file=sys.stderr)
+            continue
+        if meta.get("draft"):
+            continue
+        title = str(meta.get("title") or "").strip()
+        slug = str(meta.get("slug") or f.stem).strip().lower()
+        if not title or not SLUG_OK.match(slug) or slug in seen:
+            print(f"คำเตือน: {f.name} ไม่มีหัวข้อ หรือ URL ไม่ถูกต้อง/ซ้ำ ({slug}) จึงข้าม", file=sys.stderr)
+            continue
+        dt = as_dt(meta.get("date")) or datetime.fromtimestamp(f.stat().st_mtime, TZ)
+        dt = dt.astimezone(TZ)
+        if dt > now:
+            print(f"บทความ {slug} ตั้งเวลาเผยแพร่ {dt:%Y-%m-%d %H:%M} ยังไม่แสดง", file=sys.stderr)
+            continue
+        body = markdown.markdown(m.group(2) or "", extensions=["extra", "sane_lists"])
+        desc = " ".join(str(meta.get("description") or "").split())
+        if not desc:
+            plain = " ".join(re.sub(r"<[^>]+>", " ", body).split())
+            desc = html.unescape(plain)[:155].rstrip()
+        tags = meta.get("tags") or []
+        if isinstance(tags, str):
+            tags = tags.split(",")
+        seen.add(slug)
+        out.append({"slug": slug, "title": title, "date": dt, "desc": desc, "body": body,
+                    "cover": str(meta.get("cover") or "").strip(),
+                    "cover_alt": str(meta.get("cover_alt") or "").strip() or title,
+                    "tags": [str(t).strip() for t in tags if str(t).strip()]})
+    out.sort(key=lambda a: a["date"], reverse=True)
+    print(f"บทความที่เผยแพร่: {len(out)} เรื่อง", file=sys.stderr)
+    return out
+
+
+def media(path: str, prefix: str) -> str:
+    """แปลง /images/x.jpg จาก CMS ให้เป็นลิงก์ที่ถูกต้องเทียบกับหน้าที่อยู่ (ใช้ได้ทั้ง github.io และโดเมนของตัวเอง)"""
+    return prefix + path[1:] if path.startswith("/images/") else path
+
+
+def art_url(a: dict) -> str:
+    return f"articles/{a['slug']}/"
+
+
+def art_card(a: dict, prefix: str, h: str = "h3") -> str:
+    img = (f'<img src="{esc(media(a["cover"], prefix))}" alt="" loading="lazy" width="1200" height="630">'
+           if a["cover"] else "")
+    return (f'<a class="artcard" href="{prefix}{art_url(a)}">{img}<div>'
+            f'<time datetime="{a["date"].isoformat()}">{thai_date(a["date"].date())}</time>'
+            f'<{h}>{esc(a["title"])}</{h}><p>{esc(a["desc"])}</p></div></a>')
+
+
+def render_home_articles(articles: list[dict]) -> str:
+    if not articles:
+        return ""
+    cards = "".join(art_card(a, "./") for a in articles[:HOME_ARTICLES])
+    return ('<section id="articles" aria-labelledby="articles-h"><h2 id="articles-h">บทความล่าสุด</h2>'
+            f'<div class="artgrid">{cards}</div>'
+            '<p class="note"><a href="articles/"><b>ดูบทความทั้งหมด</b></a></p></section>')
+
+
+def fill(tpl: str, repl: dict) -> str:
+    for k, v in repl.items():
+        tpl = tpl.replace("{{" + k + "}}", v)
+    return tpl
+
+
+def shared_style() -> str:
+    return re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
+
+
+def ld_dump(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def render_article(a: dict, articles: list[dict], news: list[dict], now: datetime, base: str) -> str:
+    pre = "../../"
+    url = base + art_url(a) if base else ""
+    cover_abs = (base + a["cover"][1:] if base and a["cover"].startswith("/images/") else
+                 (a["cover"] if a["cover"].startswith("http") else ""))
+    title = f'{a["title"]} | {SITE_NAME}'
+    canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
+    og = [f'<meta property="article:published_time" content="{a["date"].isoformat()}">']
+    og += [f'<meta property="article:tag" content="{esc(t)}">' for t in a["tags"]]
+    if cover_abs:
+        og += [f'<meta property="og:image" content="{esc(cover_abs)}">',
+               f'<meta property="og:image:alt" content="{esc(a["cover_alt"])}">',
+               '<meta name="twitter:card" content="summary_large_image">',
+               f'<meta name="twitter:image" content="{esc(cover_abs)}">']
+    else:
+        og.append('<meta name="twitter:card" content="summary">')
+    org = {"@type": "Organization", "name": SITE_NAME, **({"url": base} if base else {})}
+    art = {"@type": "Article", "headline": a["title"][:110], "description": a["desc"], "inLanguage": "th",
+           "datePublished": a["date"].isoformat(), "dateModified": a["date"].isoformat(),
+           "author": org, "publisher": org, **({"image": [cover_abs]} if cover_abs else {}),
+           **({"mainEntityOfPage": url, "url": url} if url else {}),
+           **({"keywords": ", ".join(a["tags"])} if a["tags"] else {})}
+    graph = [art]
+    if base:
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
+            {"@type": "ListItem", "position": 2, "name": "บทความ", "item": base + "articles/"},
+            {"@type": "ListItem", "position": 3, "name": a["title"], "item": url}]})
+    body = a["body"].replace('src="/images/', f'src="{pre}images/').replace('href="/images/', f'href="{pre}images/')
+    cover = (f'<img class="cover" src="{esc(media(a["cover"], pre))}" alt="{esc(a["cover_alt"])}" width="1200" height="630">'
+             if a["cover"] else "")
+    tags = ('<ul class="tags" aria-label="แท็ก">' + "".join(f"<li>{esc(t)}</li>" for t in a["tags"]) + "</ul>"
+            if a["tags"] else "")
+    others = [o for o in articles if o["slug"] != a["slug"]][:3]
+    more = ""
+    if others:
+        more = ('<section aria-labelledby="more-h"><h2 id="more-h">บทความอื่นที่น่าสนใจ</h2><div class="artgrid">'
+                + "".join(art_card(o, pre) for o in others) + "</div></section>")
+    return fill((ROOT / "article_page.html").read_text(encoding="utf-8"), {
+        "STYLE": shared_style(), "TITLE": esc(title), "DESC": esc(a["desc"]), "CANONICAL": canon,
+        "OG_TYPE": "article", "OG_EXTRA": "\n".join(og),
+        "JSONLD": ld_dump({"@context": "https://schema.org", "@graph": graph}),
+        "ROOT": pre, "H1": esc(a["title"]),
+        "CRUMB": f'<a href="{pre}">SET Monitor</a> › <a href="{pre}articles/">บทความ</a> › <span aria-current="page">{esc(a["title"])}</span>',
+        "LEAD": f'<p class="byline">เผยแพร่ <time datetime="{a["date"].isoformat()}">{thai_date(a["date"].date())}</time> · {SITE_NAME}</p>',
+        "BODY": f'<article>{cover}<div class="prose">{body}</div>{tags}</article>{more}',
+        "FOOTER_NAV": footer_nav(pre, news),
+        "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)", "UPDATED_ISO": now.isoformat(timespec="minutes"),
+    })
+
+
+def render_articles_index(articles: list[dict], news: list[dict], now: datetime, base: str) -> str:
+    pre = "../"
+    url = base + "articles/" if base else ""
+    title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่ | {SITE_NAME}"
+    desc = ("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย"
+            + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
+    canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
+    graph = [{"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
+              **({"url": url} if url else {})}]
+    if articles:
+        graph.append({"@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": n + 1, "name": a["title"],
+             **({"url": base + art_url(a)} if base else {})} for n, a in enumerate(articles)]})
+    body = ('<div class="artgrid">' + "".join(art_card(a, pre, "h2") for a in articles) + "</div>" if articles
+            else '<p class="note">ยังไม่มีบทความ</p>')
+    return fill((ROOT / "article_page.html").read_text(encoding="utf-8"), {
+        "STYLE": shared_style(), "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon,
+        "OG_TYPE": "website", "OG_EXTRA": '<meta name="twitter:card" content="summary">',
+        "JSONLD": ld_dump({"@context": "https://schema.org", "@graph": graph}),
+        "ROOT": pre, "H1": "บทความหุ้นไทย",
+        "CRUMB": f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">บทความ</span>',
+        "LEAD": '<p class="lead">ความรู้การลงทุนหุ้นไทย เรียงจากบทความใหม่ล่าสุด</p>',
+        "BODY": f'<section aria-label="รายการบทความ" style="padding-top:12px">{body}</section>',
+        "FOOTER_NAV": footer_nav(pre, news),
+        "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)", "UPDATED_ISO": now.isoformat(timespec="minutes"),
+    })
+
+
 # ---------------------------------------------------------------- เว็บ/SEO
 def site_url() -> str:
     u = os.environ.get("SITE_URL", "").strip()
@@ -633,7 +824,7 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
             f'<aside class="card g sumstat" aria-label="ตัวเลขสำคัญของวัน">{"".join(st)}</aside></div>')
 
 
-def render_page(top, indices, data_date, now, fresh, news, base) -> str:
+def render_page(top, indices, data_date, now, fresh, news, base, articles=None) -> str:
     idx = next((i for i in indices if i["label"] == "SET"), None)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
     if idx:
@@ -708,7 +899,7 @@ def render_page(top, indices, data_date, now, fresh, news, base) -> str:
         "TOP_N": str(len(top)), "ROWS": render_rows(top),
         "MOVERS": render_movers(fresh), "INDEX_ROWS": render_index_rows(indices), "BREADTH": render_breadth(fresh),
         "SUMMARY": render_summary(top, idx, fresh, data_date),
-        "NEWS_NAV": news_nav, "NEWS": news_html,
+        "NEWS_NAV": news_nav, "NEWS": news_html, "ARTICLES": render_home_articles(articles or []),
         "FAQ": "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in FAQ),
         "FOOTER_NAV": footer_nav("./", news),
         "DATA_DATE": thai_date(data_date),
@@ -730,7 +921,7 @@ def render_404(base: str) -> str:
             f'<p><a href="{home}"><b>กลับไปหน้าแรก {SITE_NAME}</b></a></p></main></body></html>')
 
 
-def build(rows, indices, now, news=None, base="") -> str:
+def build(rows, indices, now, news=None, base="", articles=None) -> str:
     if not rows:
         raise RuntimeError("ไม่มีข้อมูลหุ้นเลย")
     latest = max(r["date"] for r in rows)
@@ -738,7 +929,7 @@ def build(rows, indices, now, news=None, base="") -> str:
     if len(fresh) < MIN_STOCKS:
         raise RuntimeError(f"มีข้อมูลวันที่ {latest} เพียง {len(fresh)} ตัว (ต้องการอย่างน้อย {MIN_STOCKS})")
     top = sorted(fresh, key=lambda r: r["value"], reverse=True)[:TOP_N]
-    return render_page(top, indices or [], latest, now, fresh, news or [], base)
+    return render_page(top, indices or [], latest, now, fresh, news or [], base, articles)
 
 
 CACHE = ROOT / "cache" / "market.json"
@@ -772,6 +963,11 @@ def main() -> int:
     except Exception as e:
         print("คำเตือน: โหลดข่าวไม่ได้:", repr(e), file=sys.stderr)
         news = []
+    try:
+        articles = load_articles(now)
+    except Exception as e:  # บทความเป็นส่วนเสริม ไม่ให้ทั้งเว็บล้มเพราะไฟล์บทความผิดรูปแบบ
+        print("คำเตือน: สร้างบทความไม่ได้:", repr(e), file=sys.stderr)
+        articles = []
     news_only = "--news-only" in sys.argv
     cached = load_market() if news_only else None
     if news_only and not any(c["items"] for c in news):
@@ -785,7 +981,7 @@ def main() -> int:
             if news_only:
                 print("ไม่พบแคชข้อมูลหุ้น จึงดึงข้อมูลใหม่ทั้งหมด", file=sys.stderr)
             rows, indices = fetch_stocks(load_symbols()), fetch_indices()
-        page = build(rows, indices, now, news, base)
+        page = build(rows, indices, now, news, base, articles)
         if not cached:
             save_market(rows, indices)
     except Exception as e:
@@ -794,7 +990,7 @@ def main() -> int:
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
     (out / "index.html").write_text(page, encoding="utf-8")
-    urls = [base] if base else []
+    urls = [(base, now.date())] if base else []
     cats = [c for c in news if c["items"]]
     for c in cats:
         d, p = page_dir(c["slug"])
@@ -802,12 +998,26 @@ def main() -> int:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(render_news_page(c, news, now, base), encoding="utf-8")
         if base:
-            urls.append(base + rel_url(c["slug"]))
+            urls.append((base + rel_url(c["slug"]), now.date()))
+    (out / "articles").mkdir(exist_ok=True)
+    (out / "articles" / "index.html").write_text(render_articles_index(articles, news, now, base), encoding="utf-8")
+    if base:
+        urls.append((base + "articles/", articles[0]["date"].date() if articles else now.date()))
+    for a in articles:
+        folder = out / "articles" / a["slug"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_article(a, articles, news, now, base), encoding="utf-8")
+        if base:
+            urls.append((base + art_url(a), a["date"].date()))
+    if IMAGES_DIR.is_dir():
+        shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
+    if (ROOT / "admin").is_dir():
+        shutil.copytree(ROOT / "admin", out / "admin", dirs_exist_ok=True)
     (out / "404.html").write_text(render_404(base), encoding="utf-8")
     if base:
         (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
-        entries = "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{now.date().isoformat()}</lastmod>"
-                          f"<changefreq>daily</changefreq></url>\n" for u in urls)
+        entries = "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{d.isoformat()}</lastmod></url>\n"
+                          for u, d in urls)
         (out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries + '</urlset>\n',
