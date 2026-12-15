@@ -1,0 +1,52 @@
+# ตั้งค่า Decap CMS สำหรับ SET Monitor
+# เข้าหน้าจัดการได้ที่ https://kklover1230.github.io/set-monitor/admin/
+backend:
+  name: github
+  repo: kklover1230/set-monitor
+  branch: main
+  # ใส่ URL ของ Cloudflare Worker ที่สร้างตามคู่มือ (ไม่ต้องมี / ปิดท้าย)
+  base_url: https://set-monitor-cms-auth.YOUR-SUBDOMAIN.workers.dev
+  auth_endpoint: auth
+  commit_messages:
+    create: "เพิ่มบทความ {{slug}}"
+    update: "แก้ไขบทความ {{slug}}"
+    delete: "ลบบทความ {{slug}}"
+    uploadMedia: "อัปโหลดรูป {{path}}"
+    deleteMedia: "ลบรูป {{path}}"
+
+locale: th
+site_url: https://kklover1230.github.io/set-monitor/
+display_url: https://kklover1230.github.io/set-monitor/
+
+# รูปที่อัปโหลดเก็บใน content/images และสคริปต์จะคัดลอกไปไว้ที่ /images/ ของเว็บ
+media_folder: content/images
+public_folder: /images
+
+collections:
+  - name: articles
+    label: บทความ
+    label_singular: บทความ
+    folder: content/articles
+    create: true
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    slug: "{{fields.slug}}"
+    summary: "{{title}} · {{date | date('YYYY-MM-DD')}}{{draft | ternary(' · ฉบับร่าง', '')}}"
+    sortable_fields: [date, title]
+    fields:
+      - {label: "หัวข้อบทความ", name: title, widget: string,
+         hint: "หัวข้อนี้ใช้เป็น H1 และชื่อหน้าใน Google ควรยาวไม่เกิน 60 ตัวอักษร"}
+      - {label: "URL ของบทความ", name: slug, widget: string,
+         pattern: ["^[a-z0-9]+(-[a-z0-9]+)*$", "ใช้ a-z, 0-9 และขีด - เท่านั้น เช่น how-to-buy-thai-stocks"],
+         hint: "ตั้งครั้งเดียว ห้ามเปลี่ยนภายหลัง เพราะลิงก์เดิมจะเสีย"}
+      - {label: "วันที่เผยแพร่", name: date, widget: datetime, format: "YYYY-MM-DDTHH:mm:ssZ"}
+      - {label: "คำอธิบายสั้น (meta description)", name: description, widget: text,
+         hint: "สรุปบทความ 1–2 ประโยค ยาวประมาณ 120–160 ตัวอักษร แสดงใต้ลิงก์ใน Google"}
+      - {label: "รูปปก", name: cover, widget: image, required: false,
+         hint: "แนะนำขนาด 1200×630 px ใช้เป็นรูปตอนแชร์ลิงก์"}
+      - {label: "คำอธิบายรูปปก (alt)", name: cover_alt, widget: string, required: false}
+      - {label: "แท็ก", name: tags, widget: list, required: false, hint: "คั่นด้วยเครื่องหมายจุลภาค เช่น มือใหม่, ปันผล"}
+      - {label: "ฉบับร่าง (ยังไม่แสดงบนเว็บ)", name: draft, widget: boolean, default: false, required: false}
+      - {label: "เนื้อหา", name: body, widget: markdown,
+         hint: "ใช้หัวข้อระดับ H2 และ H3 ในเนื้อหา (H1 คือหัวข้อบทความแล้ว)"}
