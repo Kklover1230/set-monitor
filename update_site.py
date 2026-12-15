@@ -94,7 +94,53 @@ def footer_nav(prefix: str, news: list[dict]) -> str:
 
 
 # ---------------------------------------------------------------- หุ้น
+SET_LIST_URL = "https://www.set.or.th/dat/eod/listedcompany/static/listedCompanies_en_US.xls"
+SYM_RE = re.compile(r"^[A-Z0-9&\-]{1,12}$")
+
+
+def fetch_set_list() -> list[str]:
+    """โหลดรายชื่อบริษัทจดทะเบียนจาก SET (เฉพาะตลาด SET) คืนค่า [] ถ้าทำไม่ได้"""
+    import io
+    import urllib.request
+
+    import pandas as pd
+    try:
+        req = urllib.request.Request(SET_LIST_URL, headers={"User-Agent": "Mozilla/5.0"})
+        raw = urllib.request.urlopen(req, timeout=60).read()
+        if raw[:200].lstrip().lower().startswith((b"<", b"\xef\xbb\xbf<")):  # ไฟล์ .xls ที่จริงเป็น HTML
+            tables = pd.read_html(io.StringIO(raw.decode("utf-8", "ignore")))
+        else:
+            tables = [pd.read_excel(io.BytesIO(raw), header=None)]
+        best: list[str] = []
+        for t in tables:
+            t = t.fillna("").map(lambda v: str(v).strip())
+            t = pd.concat([pd.DataFrame([[str(c).strip() for c in t.columns]]), t.set_axis(range(t.shape[1]), axis=1)],
+                          ignore_index=True)  # รวมแถวหัวคอลัมน์ที่ read_html แยกไว้
+            for r in range(min(len(t), 15)):  # หาแถวหัวตารางที่มีคำว่า Symbol
+                hdr = [str(c).strip().lower() for c in t.iloc[r]]
+                if "symbol" not in hdr:
+                    continue
+                body = t.iloc[r + 1:]
+                col = body.iloc[:, hdr.index("symbol")].str.strip().str.upper()
+                mk = next((i for i, h in enumerate(hdr) if h == "market"), None)
+                if mk is not None:
+                    col = col[body.iloc[:, mk].str.strip().str.upper() == "SET"]
+                syms = [x for x in col if SYM_RE.match(x)]
+                if len(syms) > len(best):
+                    best = syms
+        return list(dict.fromkeys(best))
+    except Exception as e:
+        print("คำเตือน: โหลดรายชื่อหุ้นจาก SET ไม่ได้:", repr(e), file=sys.stderr)
+        return []
+
+
 def load_symbols() -> list[str]:
+    if os.environ.get("ALL_SET", "1") != "0":
+        full = fetch_set_list()
+        if len(full) >= 300:
+            print(f"ใช้รายชื่อหุ้นทั้งตลาด SET จาก set.or.th {len(full)} ตัว", file=sys.stderr)
+            return full
+        print(f"รายชื่อจาก SET ได้ {len(full)} ตัว (น้อยเกินไป) ใช้ symbols.txt แทน", file=sys.stderr)
     out = []
     for line in (ROOT / "symbols.txt").read_text(encoding="utf-8").splitlines():
         line = line.split("#")[0].strip().upper()
@@ -126,22 +172,38 @@ def fetch_stocks(symbols: list[str]) -> list[dict]:
 
     import yfinance as yf
 
-    tickers = [s + ".BK" for s in symbols]
     # threads=False เลี่ยงข้อผิดพลาด "database is locked" ของแคช yfinance
-    df = yf.download(tickers, period="10d", interval="1d", group_by="ticker",
-                     auto_adjust=False, progress=False, threads=False)
-    if df is None or df.empty:
-        raise RuntimeError("Yahoo Finance ไม่ส่งข้อมูลกลับมา")
     rows, missing = [], []
-    for s in symbols:
-        try:
-            r = parse_stock(s, df[s + ".BK"])
-        except KeyError:
+    BATCH = 80
+    for i in range(0, len(symbols), BATCH):
+        chunk = symbols[i:i + BATCH]
+        df = None
+        for attempt in range(3):
+            try:
+                df = yf.download([s + ".BK" for s in chunk], period="10d", interval="1d", group_by="ticker",
+                                 auto_adjust=False, progress=False, threads=False)
+                if df is not None and not df.empty:
+                    break
+            except Exception as e:
+                print(f"คำเตือน: ชุดที่ {i // BATCH + 1} ครั้งที่ {attempt + 1}: {e!r}", file=sys.stderr)
+            time.sleep(3)
+        for s in chunk:
             r = None
-        if r:
-            rows.append(r)
-        else:
-            missing.append(s)
+            try:
+                if df is not None and not df.empty:
+                    r = parse_stock(s, df[s + ".BK"] if len(chunk) > 1 else df)
+            except Exception:
+                r = None
+            if r:
+                rows.append(r)
+            else:
+                missing.append(s)
+        time.sleep(1)
+    if not rows:
+        raise RuntimeError("Yahoo Finance ไม่ส่งข้อมูลกลับมา")
+    print(f"ดึงสำเร็จ {len(rows)} ตัว ขาด {len(missing)} ตัว", file=sys.stderr)
+    if len(missing) > 60:  # ตัวที่ขาดมาก (มักเป็นหุ้นพักการซื้อขาย) ไม่ลองซ้ำทีละตัว ประหยัดเวลา
+        missing = missing[:60]
     for s in missing:  # ลองดึงตัวที่ขาดซ้ำทีละตัว
         for attempt in range(2):
             try:
