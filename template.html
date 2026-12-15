@@ -242,7 +242,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 <div class="card">
 <h2 id="stocks-h">{{TOP_N}} อันดับหุ้นมูลค่าซื้อขายสูงสุด</h2>
 <div class="scroll"><table>
-<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด ข้อมูลปิดตลาดวันที่ {{DATA_DATE}}</caption>
+<caption>หุ้นที่มีมูลค่าซื้อขายโดยประมาณสูงสุด {{BOARD_NOTE}}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">ชื่อย่อ</th><th scope="col" class="r">ราคาปิด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th><th scope="col" class="r">มูลค่า (ล้านบาท)</th></tr></thead>
 <tbody>
 {{ROWS}}
@@ -252,7 +252,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 <div class="card g" id="indices">
 <h2 id="indices-h">ดัชนีตลาดหลักทรัพย์</h2>
 <div class="scroll"><table>
-<caption>ดัชนีหลักของตลาดหุ้นไทย ข้อมูลปิดตลาด</caption>
+<caption>ดัชนีหลักของตลาดหุ้นไทย {{BOARD_NOTE}}</caption>
 <thead><tr><th scope="col">ดัชนี</th><th scope="col" class="r">ล่าสุด</th><th scope="col" class="r">เปลี่ยนแปลง</th><th scope="col" class="r">%</th></tr></thead>
 <tbody>
 {{INDEX_ROWS}}
@@ -261,7 +261,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 {{BREADTH}}
 </div>
 </div>
-<p class="note">ข้อมูลปิดตลาดวันที่ {{DATA_DATE}} จาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคาปิด × ปริมาณ จึงเป็นค่าประมาณ</p>
+<p class="note">{{BOARD_NOTE}} ราคาหุ้นจาก Yahoo Finance มูลค่าซื้อขายคำนวณจากราคา × ปริมาณ จึงเป็นค่าประมาณ</p>
 </section>
 
 {{ARTICLES}}
@@ -290,7 +290,7 @@ button{background:var(--ink);color:var(--card);border:0;padding:8px 14px;font:in
 </form>
 <div class="card g" id="result" aria-live="polite"><h3>ผลการคำนวณ</h3><p class="note">กรอกราคาซื้อ ราคาขาย และจำนวนหุ้น แล้วผลจะแสดงที่นี่ทันที</p></div>
 </div>
-<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง รายการหุ้นและราคาปิดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม (ข้อมูลวันที่ {{DATA_DATE}})</p>
+<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ไม่รวมค่าธรรมเนียมอื่นและภาษีอื่นที่อาจเกี่ยวข้อง รายการหุ้นและราคาล่าสุดในช่องค้นหามาจากหุ้นที่เว็บนี้ติดตาม</p>
 <script type="application/json" id="prices">{{PRICES_JSON}}</script>
 </section>
 
