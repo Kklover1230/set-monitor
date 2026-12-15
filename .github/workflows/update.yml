@@ -39,9 +39,7 @@ jobs:
         id: restore
         uses: actions/cache/restore@v5
         with:
-          path: |
-            cache/market.json
-            cache/set_closes.json
+          path: cache
           key: market-none
           restore-keys: market-
       - name: สร้างหน้าเว็บ
@@ -54,9 +52,7 @@ jobs:
       - name: เก็บข้อมูลไว้ใช้ในรอบถัดไป
         uses: actions/cache/save@v5
         with:
-          path: |
-            cache/market.json
-            cache/set_closes.json
+          path: cache
           key: market-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
