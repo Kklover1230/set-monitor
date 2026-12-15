@@ -6,8 +6,7 @@
 <meta name="description" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="theme-color" content="#F7FAF8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#00403B">
 {{CANONICAL}}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="th_TH">
@@ -61,8 +60,10 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </main>
 
 <footer><div class="wrap">
-{{FOOTER_NAV}}
-<p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
+<div class="fwrap"><div class="fbrand"><a class="logo" href="{{ROOT}}" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
+<p>ติดตามตลาดหุ้นไทยในที่เดียว ดัชนี SET ระหว่างวัน สรุปตลาดทุกวันทำการ ข่าวหุ้น บทความ และเครื่องคิดเลขการลงทุน ใช้ฟรี</p></div>
+{{FOOTER_NAV}}</div>
+<p class="fmeta">อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
 </p>
 </div></footer>
 <div class="sdlg" id="sdlg" role="dialog" aria-modal="true" aria-label="ค้นหาในเว็บ" hidden>

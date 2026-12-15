@@ -6,8 +6,7 @@
 <meta name="description" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="theme-color" content="#F7FAF8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#00403B">
 <meta name="format-detection" content="telephone=no">
 {{CANONICAL}}
 <meta property="og:type" content="website">
@@ -366,6 +365,37 @@ header.site.open nav.main{display:flex}
 nav.main a{padding:14px 8px;font-size:17px;color:var(--fg);border-bottom:1px solid color-mix(in srgb,var(--rule) 55%,transparent);border-radius:0}
 nav.main a:last-child{border-bottom:0}
 }
+/* หัวเว็บและท้ายเว็บแบบเด่น (โทนเทียลเข้ม ใช้ทั้งโหมดสว่างและมืด) */
+:root{--hd1:#00332F;--hd2:#005C55;--hd3:#0F766E;--ft:#0B2724;--ft2:#06201D}
+header.site{background:linear-gradient(100deg,var(--hd1) 0%,var(--hd2) 55%,var(--hd3) 100%);color:#fff;border-bottom:0;box-shadow:0 2px 14px rgba(0,40,36,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
+header.site::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#A3FAEF,rgba(163,250,239,0) 45%,rgba(255,219,202,0) 70%,#FFB68E);opacity:.55}
+header.site .wrap{min-height:66px}
+.logo{color:#fff}
+.logo i,:root[data-theme="dark"] .logo i{background-color:#A3FAEF;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23005C55' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M5 15l4-5 4 3 6-7'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo i{background-color:#A3FAEF;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23005C55' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M5 15l4-5 4 3 6-7'/%3E%3C/svg%3E")}}
+nav.main a{color:rgba(255,255,255,.84)}
+nav.main a:hover{background:rgba(255,255,255,.13);color:#fff}
+header.site .tbtn,header.site .menu-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
+header.site .tbtn:hover,header.site .menu-btn:hover{background:rgba(255,255,255,.2)}
+header.site :focus-visible{outline-color:#A3FAEF}
+@media(max-width:860px){
+nav.main{background:var(--hd1);border-bottom:0;box-shadow:0 14px 28px rgba(0,30,27,.35)}
+nav.main a{color:#fff;border-bottom-color:rgba(255,255,255,.1)}
+}
+footer{margin-top:72px;padding:48px 0 40px;background:linear-gradient(180deg,var(--ft) 0%,var(--ft2) 100%);color:#B9D4CF;border-top:0;font-size:13.5px;position:relative}
+footer::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#0F766E,#A3FAEF 50%,#FFB68E)}
+.fwrap{display:grid;gap:32px;padding-bottom:28px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.1)}
+@media(min-width:900px){.fwrap{grid-template-columns:minmax(0,1.1fr) minmax(0,3fr)}}
+.fbrand .logo{font-size:20px}
+.fbrand p{margin:14px 0 0;max-width:36ch;line-height:1.7;color:#B9D4CF}
+footer .footnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;margin:0;padding:0;border:0}
+@media(min-width:640px){footer .footnav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.footnav .fh{margin:0 0 10px;color:#A3FAEF;font-size:12.5px;font-weight:600;letter-spacing:.04em}
+.footnav ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+footer .footnav a{color:#E6F4F1;text-decoration:none;font-size:14px;line-height:1.45}
+footer .footnav a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.fmeta{margin:0;color:#8FB0AA;font-size:12.5px;line-height:1.7}
+footer .fmeta a{color:#A3FAEF}
 </style>
 </head>
 <body>
@@ -622,8 +652,10 @@ f.addEventListener("input",draw);f.addEventListener("submit",function(e){e.preve
 </main>
 
 <footer><div class="wrap">
-{{FOOTER_NAV}}
-<p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ · เว็บไซต์อิสระ ไม่เกี่ยวข้องกับตลาดหลักทรัพย์แห่งประเทศไทย</p>
+<div class="fwrap"><div class="fbrand"><a class="logo" href="./" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
+<p>ติดตามตลาดหุ้นไทยในที่เดียว ดัชนี SET ระหว่างวัน สรุปตลาดทุกวันทำการ ข่าวหุ้น บทความ และเครื่องคิดเลขการลงทุน ใช้ฟรี</p></div>
+{{FOOTER_NAV}}</div>
+<p class="fmeta">อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ · เว็บไซต์อิสระ ไม่เกี่ยวข้องกับตลาดหลักทรัพย์แห่งประเทศไทย</p>
 </div></footer>
 <div class="sdlg" id="sdlg" role="dialog" aria-modal="true" aria-label="ค้นหาในเว็บ" hidden>
 <div class="sbox">

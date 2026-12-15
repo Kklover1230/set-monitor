@@ -115,14 +115,22 @@ def rel_url(slug: str) -> str:
 
 
 def footer_nav(prefix: str, news: list[dict]) -> str:
-    links = [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"), (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "summary/", "สรุปตลาดย้อนหลัง"), (prefix + "stock-return-calculator/", "เครื่องคิดเลขผลตอบแทนหุ้น"), (prefix + "savings-calculator/", "เครื่องคิดเลขเงินออม"),
-             (prefix + "#indices", "ดัชนีตลาด"), (prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
-    links += [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]
-    links.append((prefix + "articles/", "บทความ"))
-    links.append((prefix + "#guide", "คำถามที่พบบ่อย"))
-    links.append((prefix + "about/", "เกี่ยวกับเรา"))
-    return ('<nav class="footnav" aria-label="ลิงก์สำคัญ">'
-            + "".join(f'<a href="{esc(h)}">{esc(t)}</a>' for h, t in links) + "</nav>")
+    """ลิงก์ท้ายเว็บ แบ่งเป็นกลุ่ม"""
+    groups = [
+        ("ตลาดหุ้นวันนี้", [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"),
+                            (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#indices", "ดัชนีตลาด"),
+                            (prefix + "summary/", "สรุปตลาดย้อนหลัง")]),
+        ("ข่าวหุ้น", [(prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
+                     + [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]),
+        ("เครื่องมือ", [(prefix + "stock-return-calculator/", "คำนวณผลตอบแทนหุ้น"),
+                       (prefix + "savings-calculator/", "คำนวณเงินออม"), (prefix + "search/", "ค้นหาในเว็บ")]),
+        ("ความรู้และข้อมูล", [(prefix + "articles/", "บทความ"), (prefix + "#guide", "คำถามที่พบบ่อย"),
+                             (prefix + "about/", "เกี่ยวกับเรา")]),
+    ]
+    cols = "".join(f'<div><p class="fh">{esc(g)}</p><ul>'
+                   + "".join(f'<li><a href="{esc(h)}">{esc(t)}</a></li>' for h, t in links) + "</ul></div>"
+                   for g, links in groups)
+    return f'<nav class="footnav" aria-label="ลิงก์สำคัญ">{cols}</nav>'
 
 
 # ---------------------------------------------------------------- หุ้น
