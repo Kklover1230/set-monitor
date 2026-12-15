@@ -102,6 +102,9 @@ ol.archive{list-style:none;margin:0;padding:0}
 ol.archive li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--soft)}
 ol.archive .idx{color:var(--mute);font-size:14px;padding-top:2px}
 ol.archive a{font-weight:700;text-decoration:none;line-height:1.45;font-size:17px}
+.footnav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:13px}
+.footnav a{color:var(--fg);text-decoration:none}
+.footnav a:hover{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:2px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
 .cols div{border-top:2px solid var(--g);padding-top:10px}
 .cols h3{margin:0 0 6px;font-size:16px}
@@ -180,17 +183,15 @@ button{background:var(--ink);color:var(--card);border:0;padding:6px 12px;font:in
 </section>
 
 <section id="guide" aria-labelledby="guide-h">
-<h2 id="guide-h">ตลาดหุ้นไทยทำงานอย่างไร</h2>
+<h2 id="guide-h">ตลาดหุ้นไทยทำงานอย่างไร · คำถามที่พบบ่อย</h2>
 <div class="cols">
-<div><h3>เวลาซื้อขายหุ้นไทย</h3><p>วันทำการ 2 รอบ ประมาณ 10:00–12:30 และ 14:30–16:30 น. มีช่วงเปิดและปิดการซื้อขายเพิ่มเติม หยุดตามวันหยุดราชการ</p></div>
-<div><h3>ช่วงราคาซื้อขาย (Ceiling/Floor)</h3><p>หุ้นส่วนใหญ่ขึ้นหรือลงได้ไม่เกิน 30% จากราคาปิดวันก่อน และราคาขยับเป็นช่วง (ticks) ตามระดับราคา</p></div>
-<div><h3>หน่วยซื้อขาย (Board Lot)</h3><p>โดยทั่วไปซื้อขายครั้งละ 100 หุ้น (1 board lot) ส่วนจำนวนน้อยกว่านั้นซื้อขายในกระดานแยก</p></div>
-<div><h3>ดัชนี SET, SET50, SET100 และ mai</h3><p>SET ครอบคลุมหุ้นทั้งตลาด SET50 และ SET100 วัดหุ้นขนาดใหญ่ที่มีสภาพคล่อง ส่วน mai คือตลาดของบริษัทขนาดเล็กที่กำลังเติบโต</p></div>
+{{FAQ}}
 </div>
 </section>
 </main>
 
 <footer><div class="wrap">
+{{FOOTER_NAV}}
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบกับ <a href="https://www.set.or.th/" rel="noopener">set.or.th</a> ก่อนตัดสินใจ
 <button id="theme" type="button" style="margin-left:12px">สลับธีม</button></p>
 </div></footer>
