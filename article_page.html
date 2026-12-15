@@ -27,9 +27,20 @@
 <a class="skip" href="#content">ข้ามไปยังเนื้อหา</a>
 <header class="site"><div class="wrap">
 <a class="logo" href="{{ROOT}}" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
-<nav class="main" aria-label="เมนูหลัก"><a href="{{ROOT}}">หน้าแรก</a><a href="{{ROOT}}#summary">สรุปตลาด</a><a href="{{ROOT}}#stocks">Top 10</a><a href="{{ROOT}}#news">ข่าวหุ้น</a><a href="{{ROOT}}articles/">บทความ</a></nav>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav"><i aria-hidden="true"></i>เมนู</button>
+<nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="{{ROOT}}">หน้าแรก</a><a href="{{ROOT}}#summary">สรุปตลาด</a><a href="{{ROOT}}#stocks">Top 10</a><a href="{{ROOT}}#news">ข่าวหุ้น</a><a href="{{ROOT}}articles/">บทความ</a></nav>
 </div></header>
 
+<script>
+(function(){
+var h=document.querySelector("header.site"),b=h&&h.querySelector(".menu-btn");if(!b)return;
+function set(o){h.classList.toggle("open",o);b.setAttribute("aria-expanded",o?"true":"false")}
+b.addEventListener("click",function(){set(!h.classList.contains("open"))});
+h.querySelectorAll("nav.main a").forEach(function(a){a.addEventListener("click",function(){set(false)})});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false)});
+document.addEventListener("click",function(e){if(!h.contains(e.target))set(false)});
+})();
+</script>
 <main class="wrap" id="content">
 <div class="pagehead">
 <nav aria-label="breadcrumb"><p class="crumb">{{CRUMB}}</p></nav>
