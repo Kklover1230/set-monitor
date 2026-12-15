@@ -6,7 +6,8 @@
 <meta name="description" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="theme-color" content="#0b0d0c">
+<meta name="theme-color" content="#F7FAF8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101414" media="(prefers-color-scheme: dark)">
 {{CANONICAL}}
 <meta property="og:type" content="{{OG_TYPE}}">
 <meta property="og:locale" content="th_TH">
@@ -16,11 +17,12 @@
 {{OG_EXTRA}}
 <meta name="twitter:title" content="{{TITLE}}">
 <meta name="twitter:description" content="{{DESC}}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Crect x='18' y='18' width='40' height='40' fill='%23ffd400'/%3E%3Crect x='42' y='42' width='40' height='40' fill='%230a8f4f'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005C55'/%3E%3Cpath d='M7 24h18M8 19l5-6 5 4 7-8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <script type="application/ld+json">{{JSONLD}}</script>
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>{{STYLE}}</style>
 </head>
 <body>
@@ -29,6 +31,7 @@
 <a class="logo" href="{{ROOT}}" aria-label="SET Monitor หน้าแรก"><i></i>SET MONITOR</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mainnav"><i aria-hidden="true"></i>เมนู</button>
 <nav class="main" id="mainnav" aria-label="เมนูหลัก"><a href="{{ROOT}}">หน้าแรก</a><a href="{{ROOT}}#summary">สรุปตลาด</a><a href="{{ROOT}}#stocks">Top 10</a><a href="{{ROOT}}#news">ข่าวหุ้น</a><a href="{{ROOT}}articles/">บทความ</a></nav>
+<button class="tbtn" id="theme" type="button" aria-label="สลับธีมสว่างหรือมืด" title="สลับธีม"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </div></header>
 
 <script>
@@ -54,12 +57,11 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 {{FOOTER_NAV}}
 <p>อัปเดตล่าสุด <time datetime="{{UPDATED_ISO}}">{{UPDATED}}</time> · ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน
 </p>
-<p><button id="theme" type="button">สลับธีม</button></p>
 </div></footer>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
 var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
-r.setAttribute("data-theme",dark?"light":"dark")});
+var t=dark?"light":"dark";r.setAttribute("data-theme",t);try{localStorage.setItem("theme",t)}catch(e){}});
 </script>
 <button id="totop" type="button" aria-label="กลับขึ้นด้านบน" title="กลับขึ้นด้านบน">
 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 19V6M5.5 12.5 12 6l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
