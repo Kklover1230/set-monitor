@@ -279,7 +279,7 @@ button{background:var(--p);color:var(--on-p);border:0;padding:8px 16px;font:inhe
 .artcard:hover{box-shadow:var(--shadow-h);transform:translateY(-2px)}
 .artcard:hover h3{color:var(--p)}
 picture{display:block}
-picture img{max-width:100%;height:auto}
+picture img,.prose img,img[srcset]{max-width:100%;height:auto}
 .artcard img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;background:var(--soft);border-bottom:1px solid var(--rule)}
 .artcard div{padding:16px 20px 20px}
 .artcard h3{margin:0 0 6px;font-size:18px;font-weight:600;transition:color var(--ease)}
@@ -477,6 +477,7 @@ header.site{background:linear-gradient(100deg,#04141A 0%,#062A2D 60%,#0A3D3B 100
 .stats div{min-width:0}.stats dt{font-size:13px;color:var(--mute)}.stats dd{margin:2px 0 0;font-size:19px;font-weight:600;color:var(--fg)}
 .stats dd.u{color:var(--g)}.stats dd.d{color:var(--r)}
 .pl .asof{margin-top:auto;padding-top:16px;border-top:0;font-size:12.5px}
+.pl .src{margin:4px 0 0;font-size:12.5px;color:var(--mute);max-width:70ch}.pl .src a{color:var(--p)}
 .pr{display:flex;flex-direction:column;min-width:0}
 .chart{display:flex;flex-direction:column;height:100%}
 .ctabs{display:flex;gap:4px;align-self:flex-end;padding:4px;border-radius:12px;background:var(--low);border:1px solid var(--rule);margin-bottom:12px;overflow-x:auto;max-width:100%;scrollbar-width:none}
@@ -597,6 +598,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <span id="lv-pill">{{INDEX_PILL}}</span>
 <dl class="stats" id="lv-stats">{{STATS}}</dl>
 <p class="asof" id="lv-meta">{{INDEX_META}}</p>
+<p class="src">แหล่งข้อมูล: Yahoo Finance ล่าช้าประมาณ 15 นาที มูลค่าและปริมาณซื้อขายคำนวณจากหุ้นที่ติดตาม · จัดทำโดย <a href="about/">{{AUTHOR}}</a></p>
 </div>
 <div class="pr" id="lv-chart">{{INDEX_CHART}}</div>
 </article>

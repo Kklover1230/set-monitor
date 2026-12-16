@@ -40,7 +40,18 @@ def closed_only(d):
         return d
     return d[[ix.date() < CUTOFF for ix in d.index]]
 SITE_NAME = "SET Monitor"
-HOME_TITLE = "เริ่มต้นลงทุนหุ้นไทย วิเคราะห์ราคาหุ้น SET วันนี้ และข่าวการลงทุน"
+HOME_TITLE = "ดัชนี SET วันนี้ สรุปตลาดหุ้นไทย หุ้นเด่น และข่าวหุ้น"
+SITE_AUTHOR = "ทีมงาน SET Monitor"  # ชื่อผู้จัดทำที่แสดงใต้ตัวเลขดัชนีและใน schema
+
+
+def org_ld(base: str) -> dict:
+    """schema Organization ของเว็บ ใช้ @id เดียวกันทุกหน้าเพื่อให้ Google รู้ว่าเป็นผู้เผยแพร่รายเดียวกัน"""
+    if not base:
+        return {"@type": "Organization", "name": SITE_NAME}
+    return {"@type": "Organization", "@id": base + "#organization", "name": SITE_NAME,
+            "alternateName": SITE_AUTHOR, "url": base, "description": HOME_DESC,
+            "logo": {"@type": "ImageObject", "url": base + "images/icon-512.png", "width": 512, "height": 512},
+            "publishingPrinciples": base + "about/"}
 HOME_DESC = ("ดัชนี SET ระหว่างวัน หุ้นมูลค่าซื้อขายสูงสุด สรุปตลาดหุ้นไทยทุกวันทำการ ข่าวหุ้น "
              "และเครื่องคิดเลขการลงทุน ใช้ฟรี")
 NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
@@ -821,7 +832,7 @@ def optimize_images() -> None:
 
 def picture(path: str, prefix: str, alt: str = "", cls: str = "", lazy: bool = True,
             sizes: str = "(max-width: 860px) 100vw, 960px", w: int | None = None, h: int | None = None) -> str:
-    """<picture> ที่ใช้ WebP ขนาดพอดีจอ ถ้าไม่มีรูปย่อจะเป็น <img> ธรรมดา"""
+    """<img> ที่ใช้ WebP หลายขนาด (srcset) ถ้าไม่มีรูปย่อจะใช้รูปเดิม"""
     src = media(path, prefix)
     name = path.rsplit("/", 1)[-1] if path.startswith("/images/") else None
     info = IMG_INFO.get(name) if name else None
@@ -829,15 +840,15 @@ def picture(path: str, prefix: str, alt: str = "", cls: str = "", lazy: bool = T
         w, h = w or info["w"], h or round(info["h"] * (w or info["w"]) / info["w"])
     attrs = (f' class="{cls}"' if cls else "") + f' alt="{esc(alt)}"' + (f' width="{w}" height="{h}"' if w and h else "")
     attrs += ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
-    img = f'<img src="{esc(src)}"{attrs}>'
     if not info:
-        return img
+        return f'<img src="{esc(src)}"{attrs}>'
     srcset = ", ".join(f'{prefix}images/w/{esc(n)} {tw}w' for tw, n in info["set"])
-    return f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}">{img}</picture>'
+    mid = min(info["set"], key=lambda x: abs(x[0] - 960))[1]  # รูป WebP กว้างราว 960px เป็นค่าเริ่มต้น
+    return f'<img src="{prefix}images/w/{esc(mid)}" srcset="{srcset}" sizes="{sizes}"{attrs}>'
 
 
 def body_images(html_body: str, prefix: str) -> str:
-    """แปลง <img src="/images/..."> ในเนื้อบทความให้เป็น <picture> แบบ WebP พร้อม lazy load"""
+    """แปลง <img src="/images/..."> ในเนื้อบทความให้ใช้ WebP พร้อม lazy load"""
     def sub(m):
         tag = m.group(0)
         src = re.search(r'src="([^"]+)"', tag)
@@ -883,7 +894,7 @@ def all_tags(articles: list[dict]) -> list[str]:
     return [name[k] for k in sorted(count, key=lambda k: (-count[k], name[k]))]
 
 def art_card(a: dict, prefix: str, h: str = "h3") -> str:
-    img = (picture(a["cover"], prefix, "", sizes="(max-width: 600px) 100vw, 400px", w=1200, h=630)
+    img = (picture(a["cover"], prefix, a["cover_alt"], sizes="(max-width: 600px) 100vw, 400px", w=1200, h=630)
            if a["cover"] else '<span class="ph" aria-hidden="true"></span>')
     return (f'<a class="artcard" href="{prefix}{art_url(a)}">{img}<div>'
             f'<time datetime="{a["date"].isoformat()}">{thai_date(a["date"].date())}</time>'
@@ -929,7 +940,7 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
                f'<meta name="twitter:image" content="{esc(cover_abs)}">']
     else:
         og.append('<meta name="twitter:card" content="summary">')
-    org = {"@type": "Organization", "name": SITE_NAME, **({"url": base} if base else {})}
+    org = org_ld(base)
     art = {"@type": "Article", "headline": a["title"][:110], "description": a["desc"], "inLanguage": "th",
            "datePublished": a["date"].isoformat(),
            "dateModified": (a.get("updated") or a["date"]).astimezone(TZ).isoformat(),
@@ -1125,7 +1136,9 @@ def load_pages() -> list[dict]:
 def render_static_page(pg: dict, news: list[dict], now: datetime, base: str) -> str:
     pre, path = "../", f"{pg['slug']}/"
     graph = [{"@type": "AboutPage" if pg["slug"] == "about" else "WebPage", "name": pg["title"],
-              "description": pg["desc"], "inLanguage": "th", **({"url": base + path} if base else {})}]
+              "description": pg["desc"], "inLanguage": "th", "publisher": org_ld(base),
+              **({"mainEntity": {"@id": base + "#organization"}} if base and pg["slug"] == "about" else {}),
+              **({"url": base + path} if base else {})}]
     if base:
         graph.append(crumbs_ld(base, [(SITE_NAME, ""), (pg["title"], path)]))
     body = pg["body"].replace('src="/images/', f'src="{pre}images/')
@@ -1191,7 +1204,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
     title = summary_title(s)
     desc = re.sub(r"<[^>]+>", "", s.get("lead") or "")[:160] or title
     pub = datetime.combine(s["d"], datetime.min.time(), TZ).replace(hour=CLOSE_HOUR).isoformat()
-    org = {"@type": "Organization", "name": SITE_NAME, **({"url": base} if base else {})}
+    org = org_ld(base)
     graph = [{"@type": "Article", "headline": title[:110], "description": desc, "inLanguage": "th",
               "datePublished": pub, "dateModified": s.get("saved") or pub, "author": org, "publisher": org,
               **({"image": [base + OG_DEFAULT[1:]], "mainEntityOfPage": base + path, "url": base + path} if base else {})}]
@@ -1990,7 +2003,6 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
             parts = [f'ล่าสุด {thai_date(idx["date"])}{at}']
         else:
             parts = [f'ราคาปิด {thai_date(idx["date"])}']
-        parts.append("ข้อมูลจาก Yahoo Finance มูลค่าและปริมาณซื้อขายเป็นค่าประมาณจากหุ้นที่ติดตาม")
         meta = " · ".join(parts)
         close = f'{idx["close"]:,.2f}'
         rng = ""
@@ -2000,8 +2012,8 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
                    f'<span class="mono">{idx["low"]:,.2f} – {idx["high"]:,.2f}</span></div>'
                    f'<div class="rng" role="img" aria-label="อยู่ที่ {pos:.0f}% ของช่วงต่ำสุดถึงสูงสุด">'
                    f'<i style="left:{pos:.1f}%"></i></div></div>')
-        label = ("ดัชนี SET ล่าสุด ตลาดหุ้นไทยวันนี้" if intraday
-                 else f"ดัชนี SET ตลาดหุ้นไทย ปิดวันที่ {thai_date(idx['date'])}")
+        label = ("ดัชนี SET วันนี้ และสรุปตลาดหุ้นไทย" if intraday
+                 else f"ดัชนี SET วันนี้ · ปิดวันที่ {thai_date(idx['date'])}")
         chg_txt = (f' ({sign(idx["pct"])}{abs(idx["pct"]):.2f}%)' if idx["pct"] is not None else "")
         title = f"SET Index วันนี้ {close} | ข่าวหุ้นไทย และ {TOP_N} อันดับมูลค่าซื้อขาย"
         desc = (f"ดัชนี SET {'ล่าสุด' if intraday else 'ปิด'} {close}{chg_txt} วันที่ {thai_date(idx['date'])} "
@@ -2032,13 +2044,17 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     ld = {
         "@context": "https://schema.org",
         "@graph": [
+            org_ld(base),
             {"@type": "WebSite", "name": SITE_NAME, "inLanguage": "th",
+             **({"@id": base + "#website", "publisher": {"@id": base + "#organization"}} if base else {}),
              **({"url": base, "potentialAction": {"@type": "SearchAction",
                                                   "target": base + "search/?q={search_term_string}",
                                                   "query-input": "required name=search_term_string"}} if base else {})},
             {"@type": "WebPage", "name": title, "description": desc, "inLanguage": "th",
              "dateModified": now.isoformat(),
-             **({"url": base} if base else {})},
+             **({"@id": base + "#webpage", "url": base, "isPartOf": {"@id": base + "#website"},
+                 "publisher": {"@id": base + "#organization"}, "about": {"@id": base + "#organization"}}
+                if base else {"publisher": org_ld(base)})},
         ],
     }
     if flat_news:
@@ -2080,7 +2096,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
-        "HERO_LABEL": label, "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_chart(idx),
+        "HERO_LABEL": label, "AUTHOR": esc(SITE_AUTHOR), "INDEX_CLOSE": close, "INDEX_PILL": pill, "INDEX_META": meta, "INDEX_RANGE": rng, "INDEX_CHART": render_chart(idx),
         "HEAT": render_heat(board_rows or fresh, board_note),
         "STATS": render_stats(idx, board_rows or fresh),
         "TOP_HEAD": TOP_HEAD.format(price="ราคาล่าสุด" if board_top else "ราคาปิด"),
