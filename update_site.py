@@ -68,6 +68,11 @@ CATEGORIES = [
     ("analyst", "บทวิเคราะห์และแนวโน้ม", "แนวรับ แนวต้าน หุ้นไทย"),
     ("macro", "เศรษฐกิจและปัจจัยต่างประเทศ", "เฟด น้ำมัน ค่าเงินบาท หุ้นไทย"),
 ]
+# ชื่อหมวดแบบสั้น ใช้บนปุ่มหมวดในมือถือ (จัดเป็น 2 คอลัมน์ให้พอดี) หมวดที่ไม่มีในนี้จะใช้ชื่อเต็ม
+CAT_SHORT = {
+    "market": "ตลาดหุ้นไทย", "earnings": "งบการเงิน", "dividend": "ปันผลและ XD",
+    "ipo": "IPO หุ้นใหม่", "analyst": "บทวิเคราะห์", "macro": "ปัจจัยต่างประเทศ",
+}
 THAI_URLS = True         # True: /ข่าวหุ้นไทย/ตลาดหุ้น/  False: /news/market/ (ถ้าโฮสต์มีปัญหากับ URL ภาษาไทย)
 NEWS_DIR = {True: "ข่าวหุ้นไทย", False: "news"}
 THAI_PATH = {
@@ -123,6 +128,14 @@ def page_dir(slug: str) -> tuple[str, str]:
 def all_news_url() -> str:
     """หน้ารวมข่าวทุกหมวด เช่น /ข่าวหุ้นไทย/ (เข้ารหัสเปอร์เซ็นต์แล้ว)"""
     return urllib.parse.quote(NEWS_DIR[THAI_URLS]) + "/"
+
+
+def chip_label(slug: str, name: str) -> str:
+    """ข้อความบนปุ่มหมวด: ชื่อเต็มบนจอใหญ่ ชื่อสั้นบนมือถือ"""
+    short = CAT_SHORT.get(slug)
+    if not short or short == name:
+        return esc(name)
+    return f'<span class="cl">{esc(name)}</span><span class="cs" aria-hidden="true">{esc(short)}</span>'
 
 
 def rel_url(slug: str) -> str:
@@ -707,7 +720,7 @@ def render_news(news: list[dict], latest: list[dict]) -> tuple[str, str, list[di
     """ส่วนข่าวหน้าแรก: แถบเมนูหมวด + กล่องข่าวล่าสุดรวมทุกหมวด (ข่าวแยกหมวดอยู่ในหน้าของแต่ละหมวด)"""
     if not latest:
         return "", '<p class="note">ไม่สามารถโหลดหัวข้อข่าวในรอบนี้ จะลองใหม่ในรอบอัปเดตถัดไป</p>', []
-    chips = [f'<a class="{"c1" if k % 2 == 0 else "c2"}" href="{rel_url(c["slug"])}">{esc(c["name"])}</a>'
+    chips = [f'<a class="{"c1" if k % 2 == 0 else "c2"}" href="{rel_url(c["slug"])}">{chip_label(c["slug"], c["name"])}</a>'
              for k, c in enumerate(c for c in news if c["items"])]
     nav = '<nav class="menubar" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
     return nav, render_latest(latest), list(latest)
@@ -720,13 +733,13 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root
     style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
     visible = [c for c in news if c["items"]]
     cur_all = ' aria-current="page"' if is_all else ""
-    chips, tone = [f'<a class="c1" href="{root}{all_news_url()}"{cur_all}>ข่าวทั้งหมด</a>'], "c1"
+    chips, tone = [f'<a class="c1 call" href="{root}{all_news_url()}"{cur_all}>ข่าวทั้งหมด</a>'], "c1"
     for k, c in enumerate(visible):
         t = "c1" if k % 2 == 0 else "c2"
         cur = ' aria-current="page"' if c["slug"] == cat["slug"] else ""
         if cur:
             tone = t
-        chips.append(f'<a class="{t}" href="{root}{rel_url(c["slug"])}"{cur}>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{t}" href="{root}{rel_url(c["slug"])}"{cur}>{chip_label(c["slug"], c["name"])}</a>')
     lis = []
     for n, i in enumerate(cat["items"], 1):
         when = ""
