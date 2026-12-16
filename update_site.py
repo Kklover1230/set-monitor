@@ -884,14 +884,18 @@ def tag_list(tags: list[str], prefix: str, label: str = "แท็ก", current:
 
 
 def all_tags(articles: list[dict]) -> list[str]:
-    """แท็กทั้งหมด เรียงตามจำนวนบทความมากไปน้อย (ไม่ซ้ำ ไม่สนตัวพิมพ์ใหญ่เล็ก)"""
-    count, name = {}, {}
-    for a in articles:
+    """แท็กทั้งหมด เรียงตามจำนวนบทความมากไปน้อย ถ้าเท่ากันแท็กที่ใช้ล่าสุดมาก่อน (ไม่ซ้ำ ไม่สนตัวพิมพ์ใหญ่เล็ก)"""
+    count, name, first = {}, {}, {}
+    for n, a in enumerate(sorted(articles, key=lambda a: a["date"], reverse=True)):
         for t in a["tags"]:
             k = tag_slug(t)
             count[k] = count.get(k, 0) + 1
             name.setdefault(k, t)
-    return [name[k] for k in sorted(count, key=lambda k: (-count[k], name[k]))]
+            first.setdefault(k, n)
+    return [name[k] for k in sorted(count, key=lambda k: (-count[k], first[k]))]
+
+
+TAG_CHIPS = 10  # จำนวนแท็กสูงสุดที่แสดงในหน้ารวมบทความ (เลือกแท็กที่มีบทความมากที่สุด)
 
 def art_card(a: dict, prefix: str, h: str = "h3") -> str:
     img = (picture(a["cover"], prefix, a["cover_alt"], sizes="(max-width: 600px) 100vw, 400px", w=1200, h=630)
@@ -1052,7 +1056,10 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
             {"@type": "ListItem", "position": 3, "name": f"แท็ก {tag}", "item": url}]})
     body = ('<div class="artgrid">' + "".join(art_card(a, pre, "h2") for a in shown) + "</div>"
             + pager_html(tag, page, pages, pre) if shown else '<p class="note">ยังไม่มีบทความ</p>')
-    chips = tag_list(all_tags(every), pre, "แท็กทั้งหมด", tag)
+    top = all_tags(every)[:TAG_CHIPS]
+    if tag and tag_slug(tag) not in {tag_slug(t) for t in top}:
+        top.append(tag)  # หน้าแท็กที่ไม่ติด 10 อันดับ ยังแสดงแท็กของหน้านั้นให้เห็นว่าอยู่ตรงไหน
+    chips = tag_list(top, pre, "แท็กยอดนิยม", tag)
     if chips:
         chips = chips.replace('class="tags"', 'class="tags tagnav"', 1)
     return fill((ROOT / "article_page.html").read_text(encoding="utf-8"), {
