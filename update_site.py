@@ -1820,6 +1820,26 @@ def render_tiles(board: list[dict], rows: list[dict], data_date: date, intraday_
     return "".join(out)
 
 
+def load_holidays(today: date) -> dict[str, str]:
+    """วันหยุดตลาดจาก holidays.txt (ตั้งแต่วันนี้ไป 60 วัน) สำหรับป้ายสถานะตลาด"""
+    out = {}
+    try:
+        for line in (ROOT / "holidays.txt").read_text(encoding="utf-8").splitlines():
+            line = line.split("#")[0].strip()
+            if not line:
+                continue
+            d, _, name = line.partition(" ")
+            try:
+                day = date.fromisoformat(d)
+            except ValueError:
+                continue
+            if today <= day <= today + timedelta(days=60):
+                out[day.isoformat()] = name.strip() or "วันหยุด"
+    except FileNotFoundError:
+        pass
+    return out
+
+
 def render_page(top, indices, data_date, now, fresh, news, base, articles=None, live=None, movers=None,
                 board=None, board_top=None, board_rows=None) -> str:
     idx = live or next((i for i in indices if i["label"] == "SET"), None)
@@ -1935,6 +1955,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
                               f'{live["time"]:%H:%M} น.' if board_rows and live and live.get("time") else None),
         "LIVE_DATE": idx["date"].isoformat() if idx and idx.get("date") else "",
         "LIVE_V": now.isoformat(timespec="seconds"),
+        "HOLIDAYS": esc(json.dumps(load_holidays(now.date()), ensure_ascii=False)),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
         "BREADTH": render_breadth(board_rows or fresh), "SECTORS": render_sectors(board_rows or fresh), "BOARD_NOTE": board_note,
@@ -1949,7 +1970,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "UPDATED_ISO": now.isoformat(timespec="minutes"),
     }
     global LIVE
-    LIVE = {"v": repl["LIVE_V"], "date": repl["LIVE_DATE"],
+    LIVE = {"v": repl["LIVE_V"], "date": repl["LIVE_DATE"], "hol": load_holidays(now.date()),
             **{k.lower(): repl[k] for k in ("HERO_LABEL", "INDEX_CLOSE", "INDEX_PILL", "INDEX_META", "INDEX_RANGE",
                                              "INDEX_CHART", "MOVERS", "ROWS", "INDEX_ROWS", "BREADTH", "BOARD_NOTE",
                                              "HEAT", "TOP_N", "STATS", "TILES", "SECTORS")}}

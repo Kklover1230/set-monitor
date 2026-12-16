@@ -577,7 +577,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <div class="hero" id="market"><div class="wrap">
 <article class="pulse">
 <div class="pl">
-<div class="mstat" id="mstat" data-date="{{LIVE_DATE}}" data-v="{{LIVE_V}}" role="status" aria-live="polite"><i></i><span>สถานะตลาด</span></div>
+<div class="mstat" id="mstat" data-date="{{LIVE_DATE}}" data-v="{{LIVE_V}}" data-hol="{{HOLIDAYS}}" role="status" aria-live="polite"><i></i><span>สถานะตลาด</span></div>
 <h1 id="lv-label">{{HERO_LABEL}}</h1>
 <div class="big mono" id="lv-close">{{INDEX_CLOSE}}</div>
 <span id="lv-pill">{{INDEX_PILL}}</span>
@@ -921,8 +921,10 @@ var a=document.querySelector(".skip");if(a){a.focus({preventScroll:true});a.blur
 (function(){
 var st=document.getElementById("mstat");if(!st)return;
 function bkk(){var p={};new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Bangkok",weekday:"short",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});return{wd:p.weekday,date:p.year+"-"+p.month+"-"+p.day,m:(+p.hour)*60+(+p.minute)}}
-function status(){var n=bkk(),m=n.m,c="",t;
+function hol(){try{return JSON.parse(st.getAttribute("data-hol")||"{}")}catch(e){return{}}}
+function status(){var n=bkk(),m=n.m,c="",t,h=hol()[n.date];
  if(n.wd==="Sat"||n.wd==="Sun")t="ตลาดปิด (วันหยุด)";
+ else if(h)t="ตลาดปิด · "+h;
  else if(m<595)t="ยังไม่เปิด · เปิด 10:00 น.";
  else if(m<600){c="pre";t="ช่วงก่อนเปิดตลาด"}
  else if(m>=640&&st.dataset.date&&st.dataset.date!==n.date)t="ตลาดปิดทำการวันนี้";
@@ -947,6 +949,7 @@ function apply(d){var old=snap(),oc=num(document.getElementById("lv-close"));
  document.querySelectorAll("[data-k]").forEach(function(e){var k=e.getAttribute("data-k"),a=old[k],b=num(e);if(a!==undefined&&isFinite(a)&&isFinite(b)&&a!==b)flash(e.closest("tr")?e.parentNode:e,b>a)});
  if(window.setRange&&window.curRange)window.setRange(window.curRange);
  if(window.resortTop)window.resortTop();
+ if(d.hol)st.setAttribute("data-hol",JSON.stringify(d.hol));
  st.dataset.date=d.date||st.dataset.date;st.dataset.v=d.v;status()}
 var busy=false;
 function poll(){if(busy||document.hidden)return;busy=true;
