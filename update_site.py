@@ -55,6 +55,7 @@ def org_ld(base: str) -> dict:
 HOME_DESC = ("ดัชนี SET ระหว่างวัน หุ้นมูลค่าซื้อขายสูงสุด สรุปตลาดหุ้นไทยทุกวันทำการ ข่าวหุ้น "
              "และเครื่องคิดเลขการลงทุน ใช้ฟรี")
 NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก (การ์ดเล็กแยกหมวด)
+NEWS_PER_PAGE = 20        # หน้ารวมข่าวทั้งหมด: จำนวนข่าวต่อหน้า (หน้า 2 ขึ้นไปอยู่ที่ /ข่าวหุ้นไทย/page/2/)
 LATEST_N = 8              # จำนวนข่าวล่าสุดรวมทุกหมวดบนหน้าแรก (ข่าวเด่น 1 + การ์ดเล็ก 2 + รายการ 5)
 ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
 MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
@@ -726,9 +727,39 @@ def render_news(news: list[dict], latest: list[dict]) -> tuple[str, str, list[di
     return nav, render_latest(latest), list(latest)
 
 
-def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root: str = "../../") -> str:
-    """หน้ารายการข่าวของหมวด หรือหน้ารวมข่าวทุกหมวด (cat["slug"] == "all", root="../")"""
+def news_pages(n: int) -> int:
+    return max(1, -(-n // NEWS_PER_PAGE))
+
+
+def all_news_path(page: int = 1) -> str:
+    return all_news_url() + (f"page/{page}/" if page > 1 else "")
+
+
+def news_pager(page: int, pages: int, root: str) -> str:
+    """ปุ่มก่อนหน้า/ถัดไป และเลขหน้า ของหน้ารวมข่าว (หน้าตาเดียวกับหน้ารวมบทความ)"""
+    if pages <= 1:
+        return ""
+    href = lambda n: root + all_news_path(n)
+    show = sorted({1, pages, page - 1, page, page + 1} & set(range(1, pages + 1)))
+    nums, last = [], 0
+    for n in show:
+        if n - last > 1:
+            nums.append('<span class="gap">…</span>')
+        nums.append(f'<span aria-current="page">{n}</span>' if n == page else f'<a href="{href(n)}">{n}</a>')
+        last = n
+    prev = f'<a class="pp" href="{href(page - 1)}" rel="prev">← ใหม่กว่า</a>' if page > 1 else ""
+    nxt = f'<a class="pp" href="{href(page + 1)}" rel="next">เก่ากว่า →</a>' if page < pages else ""
+    return (f'<nav class="pages" aria-label="เลือกหน้ารายการข่าว">{prev}'
+            f'<span class="nums">{"".join(nums)}</span>{nxt}</nav>')
+
+
+def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root: str = "../../",
+                     page: int = 1) -> str:
+    """หน้ารายการข่าวของหมวด หรือหน้ารวมข่าวทุกหมวด (cat["slug"] == "all") ซึ่งแบ่งหน้าละ NEWS_PER_PAGE ข่าว"""
     is_all = cat["slug"] == "all"
+    pages = news_pages(len(cat["items"])) if is_all else 1
+    start = (page - 1) * NEWS_PER_PAGE if is_all else 0
+    shown = cat["items"][start:start + NEWS_PER_PAGE] if is_all else cat["items"]
     tpl = (ROOT / "news_page.html").read_text(encoding="utf-8")
     style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
     visible = [c for c in news if c["items"]]
@@ -741,7 +772,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root
             tone = t
         chips.append(f'<a class="{t}" href="{root}{rel_url(c["slug"])}"{cur}>{chip_label(c["slug"], c["name"])}</a>')
     lis = []
-    for n, i in enumerate(cat["items"], 1):
+    for n, i in enumerate(shown, start + 1):
         when = ""
         if i["dt"]:
             d = i["dt"]
@@ -753,19 +784,19 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root
                    f'<span class="meta">{meta}</span></div></li>')
     name, count = cat["name"], len(cat["items"])
     kw = name if "หุ้น" in name else f"{name} หุ้นไทย"
-    title = f"{kw} ล่าสุดวันนี้ {thai_date(now.date())}"
-    heads = "; ".join(i["title"][:45] for i in cat["items"][:2])
+    title = f"{kw} ล่าสุดวันนี้ {thai_date(now.date())}" + (f" หน้า {page}" if page > 1 else "")
+    heads = "; ".join(i["title"][:45] for i in shown[:2])
     desc = f"{kw} ล่าสุด: {heads} อัปเดต {thai_date(now.date())} รวม {count} หัวข้อข่าวหุ้นไทย ลิงก์ไปยังสำนักข่าวต้นทาง"
     if len(desc) > 160:
         desc = desc[:157].rstrip() + "…"
-    url = (f"{base}{all_news_url()}" if is_all else f"{base}{rel_url(cat['slug'])}") if base else ""
+    url = (f"{base}{all_news_path(page)}" if is_all else f"{base}{rel_url(cat['slug'])}") if base else ""
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
     graph = [
         {"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
          "dateModified": now.isoformat(), **({"url": url} if url else {})},
         {"@type": "ItemList", "name": f"{name} ล่าสุด",
          "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": i["link"], "name": i["title"]}
-                             for n, i in enumerate(cat["items"])]},
+                             for n, i in enumerate(shown, start)]},
     ]
     if base:
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
@@ -784,6 +815,22 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root
     }
     for k, v in repl.items():
         tpl = tpl.replace("{{" + k + "}}", v)
+    pager = news_pager(page, pages, root) if is_all else ""
+    if pager:  # ใส่ปุ่มเลือกหน้าต่อจากรายการข่าว
+        if '<ol class="archive">' in tpl:
+            head, tail = tpl.split('<ol class="archive">', 1)
+            body, rest = tail.split("</ol>", 1)
+            tpl = head + '<ol class="archive">' + body + "</ol>" + pager + rest
+        if page > 1:  # หน้า 2 ขึ้นไปบอกเลขหน้าในหัวข้อและคำอธิบาย
+            tpl = tpl.replace(f"{count} ข่าวล่าสุด เรียงใหม่สุดก่อน", f"หน้า {page} จาก {pages} · {count} ข่าวล่าสุด เรียงใหม่สุดก่อน", 1)
+    if is_all:  # หน้าแรกของหน้ารวมข่าว ลิงก์หน้าถัดไปให้เครื่องมือค้นหา
+        links = ""
+        if base and page > 1:
+            links += f'<link rel="prev" href="{esc(base + all_news_path(page - 1))}">\n'
+        if base and page < pages:
+            links += f'<link rel="next" href="{esc(base + all_news_path(page + 1))}">\n'
+        if links:
+            tpl = tpl.replace("</head>", links + "</head>", 1)
     return tpl
 
 
@@ -2438,11 +2485,14 @@ def main() -> int:
     cats = [c for c in news if c["items"]]
     if cats:  # หน้ารวมข่าวทุกหมวด (ปุ่ม "ดูข่าวทั้งหมด" ในหน้าแรก)
         every = {"slug": "all", "name": "ข่าวหุ้นไทยทั้งหมด", "items": latest_news(news, 10**6)}
-        folder = out / NEWS_DIR[THAI_URLS]
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(render_news_page(every, news, now, base, "../"), encoding="utf-8")
-        if base:
-            urls.append((base + all_news_url(), now.date()))
+        shutil.rmtree(out / NEWS_DIR[THAI_URLS] / "page", ignore_errors=True)  # ลบหน้าเก่าที่เกินจำนวนหน้าปัจจุบัน
+        for pg in range(1, news_pages(len(every["items"])) + 1):
+            folder = out / NEWS_DIR[THAI_URLS] / (f"page/{pg}" if pg > 1 else "")
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "index.html").write_text(
+                render_news_page(every, news, now, base, "../" + ("../../" if pg > 1 else ""), pg), encoding="utf-8")
+            if base:
+                urls.append((base + all_news_path(pg), now.date()))
     for c in cats:
         d, p = page_dir(c["slug"])
         folder = out / d / p
