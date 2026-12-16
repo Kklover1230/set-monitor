@@ -2028,7 +2028,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         "TILES": render_tiles(board or indices, board_rows or fresh, data_date,
                               f'{live["time"]:%H:%M} น.' if board_rows and live and live.get("time") else None),
         "LIVE_DATE": idx["date"].isoformat() if idx and idx.get("date") else "",
-        "LIVE_V": now.isoformat(timespec="seconds"),
+        "LIVE_V": now.isoformat(timespec="seconds"), "ROOT": "",
         "HOLIDAYS": esc(json.dumps(load_holidays(now.date()), ensure_ascii=False)),
         "TOP_N": str(len(board_top or top)), "ROWS": render_rows(board_top or top),
         "MOVERS": render_movers(board_rows or fresh), "INDEX_ROWS": render_index_rows(board or indices),
@@ -2339,6 +2339,8 @@ def main() -> int:
         print("คำเตือน: สร้างข้อมูลค้นหาไม่ได้:", repr(e), file=sys.stderr)
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
+    if (ROOT / "assets" / "fonts").is_dir():  # ฟอนต์ที่เก็บในเว็บเอง (แทน Google Fonts)
+        shutil.copytree(ROOT / "assets" / "fonts", out / "fonts", dirs_exist_ok=True)
     if IMG_INFO:  # รูป WebP ที่ย่อแล้ว
         (out / "images" / "w").mkdir(parents=True, exist_ok=True)
         for info in IMG_INFO.values():

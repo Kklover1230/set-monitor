@@ -21,12 +21,20 @@
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="SET Monitor">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="preload" href="{{ROOT}}fonts/plex-thai-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ROOT}}fonts/plex-mono-600.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{{JSONLD}}</script>
 <script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
+/* ฟอนต์เก็บในเว็บเอง (assets/fonts) ไม่ต้องโหลดจาก Google Fonts */
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:400;font-display:swap;src:url({{ROOT}}fonts/plex-thai-400.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:400;font-display:swap;src:url({{ROOT}}fonts/plex-thai-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:500;font-display:swap;src:url({{ROOT}}fonts/plex-thai-500.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:500;font-display:swap;src:url({{ROOT}}fonts/plex-thai-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:600;font-display:swap;src:url({{ROOT}}fonts/plex-thai-600.woff2) format("woff2");unicode-range:U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:"IBM Plex Sans Thai";font-style:normal;font-weight:600;font-display:swap;src:url({{ROOT}}fonts/plex-thai-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url({{ROOT}}fonts/plex-mono-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url({{ROOT}}fonts/plex-mono-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--bg:#F7FAF8;--card:#FFFFFF;--low:#F1F4F3;--soft:#EBEFED;--high:#E5E9E7;--fg:#181C1C;--ink:#181C1C;--mute:#3E4947;--outline:#6E7977;--rule:#BDC9C6;--line:#BDC9C6;
 --p:#005C55;--on-p:#FFFFFF;--pc:#0F766E;--on-pc:#A3FAEF;--a:#9B4500;--ac:#FFDBCA;--on-ac:#532200;
 --g:#047857;--gc:#D1FAE5;--on-gc:#064E3B;--r:#BA1A1A;--rc:#FFDAD6;--on-rc:#93000A;
@@ -416,7 +424,7 @@ footer .fmeta a{color:#A3FAEF}
 .heat{position:relative;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:var(--soft)}
 .ht{position:absolute;box-sizing:border-box;border:1.5px solid var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-decoration:none;overflow:hidden;line-height:1.15;text-align:center;transition:filter var(--ease)}
 .ht:hover,.ht:focus-visible{filter:brightness(1.15);z-index:1;outline:2px solid var(--fg);outline-offset:-2px}
-.ht b{font-size:13px;font-weight:700;letter-spacing:.01em}.ht span{font-size:11px;opacity:.92}
+.ht b{font-size:13px;font-weight:600;letter-spacing:.01em}.ht span{font-size:11px;opacity:.92}
 .ht.xl b{font-size:22px}.ht.xl span{font-size:15px}.ht.l b{font-size:16px}.ht.l span{font-size:12px}
 .ht.s b{font-size:10px}.ht.s span,.ht.xs b,.ht.xs span{display:none}
 .heat.hm{display:none;aspect-ratio:1/1}
@@ -510,7 +518,7 @@ table.top.sortable td,table.top.sortable tbody th{padding:14px 18px;vertical-ali
 table.top.sortable tbody tr{transition:background var(--ease)}
 table.top.sortable tbody tr:hover{background:var(--low)}
 table.top.sortable .rk{color:var(--mute);width:1%}
-table.top.sortable .sym b{display:block;font-weight:700;font-size:15.5px;letter-spacing:.01em}
+table.top.sortable .sym b{display:block;font-weight:600;font-size:15.5px;letter-spacing:.01em}
 table.top.sortable .sym .cn{display:block;font-weight:400;font-size:13px;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis}
 .chb{display:inline-block;padding:5px 12px;border-radius:8px;font-size:13.5px;font-weight:600;min-width:92px;text-align:center;background:var(--soft);color:var(--mute)}
 .chb.u{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}.chb.d{background:color-mix(in srgb,var(--r) 13%,transparent);color:var(--r)}
