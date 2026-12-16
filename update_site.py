@@ -1368,10 +1368,10 @@ def render_sectors(rows: list[dict]) -> str:
     for g, p, v, up, dn, n in stats:
         c = cls(p if abs(p) >= 0.005 else 0)
         w = max(2, abs(p) / mx * 50)
-        bar = (f'<i class="sb {c}" style="{"left" if p >= 0 else "right"}:50%;width:{w:.1f}%"></i>')
+        bar = (f'<i class="secb {c}" style="{"left" if p >= 0 else "right"}:50%;width:{w:.1f}%"></i>')
         out.append(f'<li><span class="sn">{esc(g)}<small>ขึ้น {up} · ลง {dn} · {v:,.0f} ล้านบาท</small></span>'
-                   f'<span class="sbar" aria-hidden="true">{bar}</span>'
-                   f'<span class="sp mono {c}">{sign(p)}{abs(p):.2f}%</span></li>')
+                   f'<span class="secbar" aria-hidden="true">{bar}</span>'
+                   f'<span class="secp mono {c}">{sign(p)}{abs(p):.2f}%</span></li>')
     return ('<div class="sectors"><ul>' + "".join(out) + '</ul>'
             '<p class="note">% เฉลี่ยถ่วงน้ำหนักด้วยมูลค่าซื้อขายของหุ้นในกลุ่ม</p></div>')
 
