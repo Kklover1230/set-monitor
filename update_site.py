@@ -972,35 +972,75 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
     })
 
 
+ARTICLES_PER_PAGE = 12  # จำนวนบทความต่อหน้าในหน้ารวมบทความและหน้าแท็ก
+
+
+def page_count(n: int) -> int:
+    return max(1, -(-n // ARTICLES_PER_PAGE))
+
+
+def list_path(tag: str | None, page: int = 1) -> str:
+    """path ของหน้ารวมบทความ เช่น articles/ articles/page/2/ articles/tag/<แท็ก>/page/3/"""
+    root = tag_url(tag) if tag else "articles/"
+    return root + (f"page/{page}/" if page > 1 else "")
+
+
+def pager_html(tag: str | None, page: int, pages: int, pre: str) -> str:
+    """ปุ่มก่อนหน้า/ถัดไป และเลขหน้า (ย่อด้วย … เมื่อมีหลายหน้า)"""
+    if pages <= 1:
+        return ""
+    href = lambda n: pre + list_path(tag, n)
+    show = sorted({1, pages, page - 1, page, page + 1} & set(range(1, pages + 1)))
+    nums, last = [], 0
+    for n in show:
+        if n - last > 1:
+            nums.append('<span class="gap">…</span>')
+        nums.append(f'<span aria-current="page">{n}</span>' if n == page else f'<a href="{href(n)}">{n}</a>')
+        last = n
+    prev = f'<a class="pp" href="{href(page - 1)}" rel="prev">← ใหม่กว่า</a>' if page > 1 else ""
+    nxt = f'<a class="pp" href="{href(page + 1)}" rel="next">เก่ากว่า →</a>' if page < pages else ""
+    return (f'<nav class="pages" aria-label="เลือกหน้ารายการบทความ">{prev}'
+            f'<span class="nums">{"".join(nums)}</span>{nxt}</nav>')
+
+
 def render_articles_index(articles: list[dict], news: list[dict], now: datetime, base: str,
-                          tag: str | None = None, every: list[dict] | None = None) -> str:
-    """หน้ารวมบทความ (tag=None) หรือหน้ารวมบทความของแท็กหนึ่ง (articles/tag/<แท็ก>/)"""
-    pre = "../../../" if tag else "../"
+                          tag: str | None = None, every: list[dict] | None = None, page: int = 1) -> str:
+    """หน้ารวมบทความ (tag=None) หรือหน้ารวมบทความของแท็กหนึ่ง (articles/tag/<แท็ก>/)
+    แบ่งหน้าละ ARTICLES_PER_PAGE บทความ หน้า 2 ขึ้นไปอยู่ที่ .../page/<เลขหน้า>/"""
+    pre = ("../../../" if tag else "../") + ("../../" if page > 1 else "")
     every = every or articles
+    total, pages = len(articles), page_count(len(articles))
+    start = (page - 1) * ARTICLES_PER_PAGE
+    shown = articles[start:start + ARTICLES_PER_PAGE]
+    pg = f" หน้า {page}" if page > 1 else ""
+    url = base + list_path(tag, page) if base else ""
     if tag:
-        url = base + tag_url(tag) if base else ""
-        title = f"บทความแท็ก {tag} ({len(articles)} บทความ) | {SITE_NAME}"
-        desc = (f"รวมบทความหุ้นไทยในหัวข้อ {tag} ทั้งหมด {len(articles)} บทความ"
-                + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
+        title = f"บทความแท็ก {tag} ({total} บทความ){pg} | {SITE_NAME}"
+        desc = (f"รวมบทความหุ้นไทยในหัวข้อ {tag} ทั้งหมด {total} บทความ{pg}"
+                + (f" ล่าสุด: {shown[0]['title']}" if shown else ""))[:160]
     else:
-        url = base + "articles/" if base else ""
-        title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่ | {SITE_NAME}"
-        desc = ("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย"
-                + (f" ล่าสุด: {articles[0]['title']}" if articles else ""))[:160]
+        title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่{pg} | {SITE_NAME}"
+        desc = (("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย" if page == 1
+                 else f"บทความหุ้นไทย หน้า {page} จาก {pages} รวม {total} บทความ")
+                + (f" ล่าสุด: {shown[0]['title']}" if shown else ""))[:160]
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
+    if base and page > 1:
+        canon += f'\n<link rel="prev" href="{esc(base + list_path(tag, page - 1))}">'
+    if base and page < pages:
+        canon += f'\n<link rel="next" href="{esc(base + list_path(tag, page + 1))}">'
     graph = [{"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
               **({"url": url} if url else {})}]
-    if articles:
+    if shown:
         graph.append({"@type": "ItemList", "itemListElement": [
-            {"@type": "ListItem", "position": n + 1, "name": a["title"],
-             **({"url": base + art_url(a)} if base else {})} for n, a in enumerate(articles)]})
+            {"@type": "ListItem", "position": start + n + 1, "name": a["title"],
+             **({"url": base + art_url(a)} if base else {})} for n, a in enumerate(shown)]})
     if tag and base:
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
             {"@type": "ListItem", "position": 2, "name": "บทความ", "item": base + "articles/"},
             {"@type": "ListItem", "position": 3, "name": f"แท็ก {tag}", "item": url}]})
-    body = ('<div class="artgrid">' + "".join(art_card(a, pre, "h2") for a in articles) + "</div>" if articles
-            else '<p class="note">ยังไม่มีบทความ</p>')
+    body = ('<div class="artgrid">' + "".join(art_card(a, pre, "h2") for a in shown) + "</div>"
+            + pager_html(tag, page, pages, pre) if shown else '<p class="note">ยังไม่มีบทความ</p>')
     chips = tag_list(all_tags(every), pre, "แท็กทั้งหมด", tag)
     if chips:
         chips = chips.replace('class="tags"', 'class="tags tagnav"', 1)
@@ -1012,8 +1052,9 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
         "CRUMB": (f'<a href="{pre}">SET Monitor</a> › <a href="{pre}articles/">บทความ</a> › '
                   f'<span aria-current="page">แท็ก {esc(tag)}</span>') if tag else
                  f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">บทความ</span>',
-        "LEAD": (f'<p class="lead">บทความในหัวข้อ {esc(tag)} ทั้งหมด {len(articles)} บทความ เรียงจากใหม่ล่าสุด</p>' if tag
-                 else '<p class="lead">ความรู้การลงทุนหุ้นไทย เรียงจากบทความใหม่ล่าสุด</p>') + chips,
+        "LEAD": (f'<p class="lead">บทความในหัวข้อ {esc(tag)} ทั้งหมด {total} บทความ เรียงจากใหม่ล่าสุด'
+                 if tag else '<p class="lead">ความรู้การลงทุนหุ้นไทย เรียงจากบทความใหม่ล่าสุด')
+                + (f' · หน้า {page} จาก {pages}' if pages > 1 else "") + '</p>' + chips,
         "BODY": f'<section aria-label="รายการบทความ" style="padding-top:12px">{body}</section>',
         "FOOTER_NAV": footer_nav(pre, news),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)", "UPDATED_ISO": now.isoformat(timespec="minutes"),
@@ -2295,9 +2336,13 @@ def main() -> int:
         if base:
             urls.append((base + rel_url(c["slug"]), now.date()))
     (out / "articles").mkdir(exist_ok=True)
-    (out / "articles" / "index.html").write_text(render_articles_index(articles, news, now, base), encoding="utf-8")
-    if base:
-        urls.append((base + "articles/", articles[0]["date"].date() if articles else now.date()))
+    for pg in range(1, page_count(len(articles)) + 1):
+        folder = out / list_path(None, pg)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_articles_index(articles, news, now, base, page=pg), encoding="utf-8")
+        if base:
+            first = articles[(pg - 1) * ARTICLES_PER_PAGE] if articles else None
+            urls.append((base + list_path(None, pg), first["date"].date() if first else now.date()))
     for a in articles:
         folder = out / "articles" / a["slug"]
         folder.mkdir(parents=True, exist_ok=True)
@@ -2306,12 +2351,13 @@ def main() -> int:
             urls.append((base + art_url(a), a["date"].date()))
     for t in all_tags(articles):
         tagged = [a for a in articles if tag_slug(t) in {tag_slug(x) for x in a["tags"]}]
-        folder = out / "articles" / "tag" / tag_slug(t)
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(
-            render_articles_index(tagged, news, now, base, tag=t, every=articles), encoding="utf-8")
-        if base:
-            urls.append((base + tag_url(t), tagged[0]["date"].date()))
+        for pg in range(1, page_count(len(tagged)) + 1):
+            folder = out / "articles" / "tag" / tag_slug(t) / (f"page/{pg}" if pg > 1 else "")
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "index.html").write_text(
+                render_articles_index(tagged, news, now, base, tag=t, every=articles, page=pg), encoding="utf-8")
+            if base:
+                urls.append((base + list_path(t, pg), tagged[(pg - 1) * ARTICLES_PER_PAGE]["date"].date()))
     # สรุปตลาดรายวันแบบถาวร (รอบเต็มเขียนทับได้ รอบข่าวเพิ่มเฉพาะวันที่ยังไม่มี)
     try:
         migrate_legacy()
