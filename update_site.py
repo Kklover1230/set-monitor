@@ -765,6 +765,81 @@ def media(path: str, prefix: str) -> str:
     return prefix + path[1:] if path.startswith("/images/") else path
 
 
+# ---- ย่อรูปบทความเป็น WebP อัตโนมัติ (ไฟล์ต้นฉบับใน content/images ยังอยู่เหมือนเดิม)
+IMG_CACHE = ROOT / "cache" / "img"  # รูป WebP ที่ย่อแล้ว (แคชไว้ ไม่ต้องย่อใหม่ทุกรอบ)
+IMG_WIDTHS = (480, 960, 1440)
+IMG_SKIP = ("icon-", "apple-touch-icon", "og-")  # ไอคอนและรูปแชร์โซเชียลใช้ไฟล์เดิม
+IMG_INFO: dict[str, dict] = {}  # ชื่อไฟล์ -> {"w","h","set":[(กว้าง, ชื่อไฟล์ webp)]}
+
+
+def optimize_images() -> None:
+    """สร้าง WebP หลายขนาดจากรูปใน content/images ใช้ใน <picture> ของบทความ ถ้าย่อไม่ได้จะใช้รูปเดิม"""
+    try:
+        from PIL import Image
+    except ImportError:
+        print("คำเตือน: ไม่มี Pillow จึงไม่ย่อรูป (เพิ่ม pillow ใน requirements.txt)", file=sys.stderr)
+        return
+    if not IMAGES_DIR.is_dir():
+        return
+    IMG_CACHE.mkdir(parents=True, exist_ok=True)
+    made = 0
+    for f in sorted(IMAGES_DIR.iterdir()):
+        if f.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp") or f.name.startswith(IMG_SKIP):
+            continue
+        try:
+            st = f.stat()
+            key = f"{f.stem}-{int(st.st_mtime)}-{st.st_size}"
+            with Image.open(f) as im:
+                w, h = im.size
+                todo = [x for x in IMG_WIDTHS if x < w] + [min(w, IMG_WIDTHS[-1])]
+                sset = []
+                for tw in sorted(set(todo)):
+                    name = f"{f.stem}-{tw}.webp"
+                    dst, stamp = IMG_CACHE / name, IMG_CACHE / (name + ".src")
+                    if not (dst.exists() and stamp.exists() and stamp.read_text() == key):
+                        th = round(h * tw / w)
+                        img = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+                        img.resize((tw, th), Image.LANCZOS).save(dst, "WEBP", quality=80, method=6)
+                        stamp.write_text(key)
+                        made += 1
+                    sset.append((tw, name))
+            if dst.stat().st_size < st.st_size or len(sset) > 1:
+                IMG_INFO[f.name] = {"w": w, "h": h, "set": sset}
+        except Exception as e:
+            print(f"คำเตือน: ย่อรูป {f.name} ไม่ได้: {e!r}", file=sys.stderr)
+    if IMG_INFO:
+        print(f"รูป WebP: {len(IMG_INFO)} รูป (สร้างใหม่ {made} ไฟล์)", file=sys.stderr)
+
+
+def picture(path: str, prefix: str, alt: str = "", cls: str = "", lazy: bool = True,
+            sizes: str = "(max-width: 860px) 100vw, 960px", w: int | None = None, h: int | None = None) -> str:
+    """<picture> ที่ใช้ WebP ขนาดพอดีจอ ถ้าไม่มีรูปย่อจะเป็น <img> ธรรมดา"""
+    src = media(path, prefix)
+    name = path.rsplit("/", 1)[-1] if path.startswith("/images/") else None
+    info = IMG_INFO.get(name) if name else None
+    if info:
+        w, h = w or info["w"], h or round(info["h"] * (w or info["w"]) / info["w"])
+    attrs = (f' class="{cls}"' if cls else "") + f' alt="{esc(alt)}"' + (f' width="{w}" height="{h}"' if w and h else "")
+    attrs += ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
+    img = f'<img src="{esc(src)}"{attrs}>'
+    if not info:
+        return img
+    srcset = ", ".join(f'{prefix}images/w/{esc(n)} {tw}w' for tw, n in info["set"])
+    return f'<picture><source type="image/webp" srcset="{srcset}" sizes="{sizes}">{img}</picture>'
+
+
+def body_images(html_body: str, prefix: str) -> str:
+    """แปลง <img src="/images/..."> ในเนื้อบทความให้เป็น <picture> แบบ WebP พร้อม lazy load"""
+    def sub(m):
+        tag = m.group(0)
+        src = re.search(r'src="([^"]+)"', tag)
+        if not src or not src.group(1).startswith("/images/"):
+            return tag
+        alt = re.search(r'alt="([^"]*)"', tag)
+        return picture(src.group(1), prefix, html.unescape(alt.group(1)) if alt else "")
+    return re.sub(r"<img\b[^>]*>", sub, html_body)
+
+
 def art_url(a: dict) -> str:
     return f"articles/{a['slug']}/"
 
@@ -800,7 +875,7 @@ def all_tags(articles: list[dict]) -> list[str]:
     return [name[k] for k in sorted(count, key=lambda k: (-count[k], name[k]))]
 
 def art_card(a: dict, prefix: str, h: str = "h3") -> str:
-    img = (f'<img src="{esc(media(a["cover"], prefix))}" alt="" loading="lazy" width="1200" height="630">'
+    img = (picture(a["cover"], prefix, "", sizes="(max-width: 600px) 100vw, 400px", w=1200, h=630)
            if a["cover"] else '<span class="ph" aria-hidden="true"></span>')
     return (f'<a class="artcard" href="{prefix}{art_url(a)}">{img}<div>'
             f'<time datetime="{a["date"].isoformat()}">{thai_date(a["date"].date())}</time>'
@@ -858,9 +933,8 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
             {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
             {"@type": "ListItem", "position": 2, "name": "บทความ", "item": base + "articles/"},
             {"@type": "ListItem", "position": 3, "name": a["title"], "item": url}]})
-    body = a["body"].replace('src="/images/', f'src="{pre}images/').replace('href="/images/', f'href="{pre}images/')
-    cover = (f'<img class="cover" src="{esc(media(a["cover"], pre))}" alt="{esc(a["cover_alt"])}" width="1200" height="630">'
-             if a["cover"] else "")
+    body = body_images(a["body"], pre).replace('src="/images/', f'src="{pre}images/').replace('href="/images/', f'href="{pre}images/')
+    cover = (picture(a["cover"], pre, a["cover_alt"], "cover", lazy=False, w=1200, h=630) if a["cover"] else "")
     tags = tag_list(a["tags"], pre)
     others = [o for o in articles if o["slug"] != a["slug"]][:3]
     more = ""
@@ -2112,6 +2186,7 @@ def main() -> int:
     global CUTOFF
     now = datetime.now(TZ)
     CUTOFF = close_cutoff(now)
+    optimize_images()
     base = site_url()
     try:
         news = fetch_news()
@@ -2264,6 +2339,11 @@ def main() -> int:
         print("คำเตือน: สร้างข้อมูลค้นหาไม่ได้:", repr(e), file=sys.stderr)
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
+    if IMG_INFO:  # รูป WebP ที่ย่อแล้ว
+        (out / "images" / "w").mkdir(parents=True, exist_ok=True)
+        for info in IMG_INFO.values():
+            for _, n in info["set"]:
+                shutil.copy2(IMG_CACHE / n, out / "images" / "w" / n)
     if (ROOT / "admin").is_dir():
         shutil.copytree(ROOT / "admin", out / "admin", dirs_exist_ok=True)
     (out / "404.html").write_text(render_404(base, news, now), encoding="utf-8")
