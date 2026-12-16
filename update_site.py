@@ -669,7 +669,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
                    f'<span class="meta">{meta}</span></div></li>')
     name, count = cat["name"], len(cat["items"])
     kw = name if "หุ้น" in name else f"{name} หุ้นไทย"
-    title = f"{kw} ล่าสุดวันนี้ {thai_date(now.date())} | {SITE_NAME}"
+    title = f"{kw} ล่าสุดวันนี้ {thai_date(now.date())}"
     heads = "; ".join(i["title"][:45] for i in cat["items"][:2])
     desc = f"{kw} ล่าสุด: {heads} อัปเดต {thai_date(now.date())} รวม {count} หัวข้อข่าวหุ้นไทย ลิงก์ไปยังสำนักข่าวต้นทาง"
     if len(desc) > 160:
@@ -933,7 +933,7 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
     url = base + art_url(a) if base else ""
     cover_abs = (base + a["cover"][1:] if base and a["cover"].startswith("/images/") else
                  (a["cover"] if a["cover"].startswith("http") else ""))
-    title = f'{a["title"]} | {SITE_NAME}'
+    title = f'{a["title"]}'
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
     og = [f'<meta property="article:published_time" content="{a["date"].isoformat()}">']
     og += [f'<meta property="article:tag" content="{esc(t)}">' for t in a["tags"]]
@@ -1030,11 +1030,11 @@ def render_articles_index(articles: list[dict], news: list[dict], now: datetime,
     pg = f" หน้า {page}" if page > 1 else ""
     url = base + list_path(tag, page) if base else ""
     if tag:
-        title = f"บทความแท็ก {tag} ({total} บทความ){pg} | {SITE_NAME}"
+        title = f"บทความแท็ก {tag} ({total} บทความ){pg}"
         desc = (f"รวมบทความหุ้นไทยในหัวข้อ {tag} ทั้งหมด {total} บทความ{pg}"
                 + (f" ล่าสุด: {shown[0]['title']}" if shown else ""))[:160]
     else:
-        title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่{pg} | {SITE_NAME}"
+        title = f"บทความหุ้นไทย ความรู้การลงทุนสำหรับมือใหม่{pg}"
         desc = (("รวมบทความความรู้หุ้นไทย วิธีเริ่มลงทุน การอ่านงบการเงิน เงินปันผล และการวิเคราะห์ตลาดหุ้นไทย" if page == 1
                  else f"บทความหุ้นไทย หน้า {page} จาก {pages} รวม {total} บทความ")
                 + (f" ล่าสุด: {shown[0]['title']}" if shown else ""))[:160]
@@ -1149,7 +1149,7 @@ def render_static_page(pg: dict, news: list[dict], now: datetime, base: str) -> 
     if base:
         graph.append(crumbs_ld(base, [(SITE_NAME, ""), (pg["title"], path)]))
     body = pg["body"].replace('src="/images/', f'src="{pre}images/')
-    return simple_page(pre, path, f'{pg["title"]} | {SITE_NAME}', pg["desc"][:160] or pg["title"], esc(pg["title"]),
+    return simple_page(pre, path, f'{pg["title"]}', pg["desc"][:160] or pg["title"], esc(pg["title"]),
                        f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">{esc(pg["title"])}</span>',
                        "", f'<article class="prose">{body}</article>', graph, news, now, base)
 
@@ -1237,7 +1237,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
     body = (f'<section aria-label="สรุปตลาด" class="sum" style="padding-top:12px">{s["summary"]}</section>{table}'
             f'{nav}<p class="note">ข้อมูลเพื่อการศึกษาเท่านั้น ไม่ใช่คำแนะนำการลงทุน ราคาจาก Yahoo Finance '
             f'มูลค่าซื้อขายเป็นค่าประมาณ · <a href="{pre}summary/">ดูสรุปทุกวัน</a> · <a href="{pre}">ดูตลาดวันนี้</a></p>')
-    return simple_page(pre, path, f"{title} | {SITE_NAME}", desc, esc(f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}'),
+    return simple_page(pre, path, f"{title}", desc, esc(f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}'),
                        f'<a href="{pre}">SET Monitor</a> › <a href="{pre}summary/">สรุปตลาดย้อนหลัง</a> › '
                        f'<span aria-current="page">{esc(thai_date(s["d"]))}</span>',
                        '<p class="byline">สรุปจากราคาปิด เผยแพร่หลังตลาดปิด ประมาณ 17:00 น.</p>',
@@ -1246,7 +1246,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
 
 def render_summary_index(arch: list[dict], news: list[dict], now: datetime, base: str) -> str:
     pre, path = "../", "summary/"
-    title = f"สรุปตลาดหุ้นไทยย้อนหลังรายวัน ดัชนี SET ราคาปิด | {SITE_NAME}"
+    title = f"สรุปตลาดหุ้นไทยย้อนหลังรายวัน ดัชนี SET ราคาปิด"
     desc = ("รวมสรุปตลาดหุ้นไทยทุกวันทำการ ดัชนี SET ราคาปิด หุ้นมูลค่าซื้อขายสูงสุด และหุ้นขึ้นลงเด่น"
             + (f" ล่าสุดวันที่ {thai_date(arch[0]['d'])}" if arch else ""))[:160]
     graph = [{"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
@@ -1354,7 +1354,7 @@ def render_calc_page(c: dict, home_html: str, news: list[dict], now: datetime, b
             + "".join(f"<div><h3>{esc(q)}</h3><p>{esc(a)}</p></div>" for q, a in c["faq"])
             + f'</div><p class="note">เครื่องมืออื่น: <a href="{pre}{other["slug"]}/">{esc(other["h1"])}</a> · '
               f'<a href="{pre}articles/">บทความความรู้การลงทุน</a></p></section>')
-    return simple_page(pre, path, f'{c["title"]} | {SITE_NAME}', c["desc"][:160], esc(c["h1"]),
+    return simple_page(pre, path, f'{c["title"]}', c["desc"][:160], esc(c["h1"]),
                        f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">{esc(c["h1"])}</span>',
                        f'<p class="lead">{esc(c["lead"])}</p>', body, graph, news, now, base)
 
@@ -1402,7 +1402,7 @@ def render_search_page(news: list[dict], now: datetime, base: str) -> str:
             '<button type="submit">ค้นหา</button></form>'
             '<p class="note">พิมพ์ชื่อย่อหุ้น เช่น PTT หรือคำอย่าง ปันผล, P/E, สรุปตลาด แล้วกดค้นหา '
             'กดปุ่มรูปแว่นขยายที่หัวเว็บเพื่อค้นหาจากหน้าไหนก็ได้</p></section>')
-    html_ = simple_page(pre, path, f"ค้นหา | {SITE_NAME}", "ค้นหาหุ้น บทความ ข่าว และสรุปตลาดหุ้นไทยใน SET Monitor",
+    html_ = simple_page(pre, path, f"ค้นหา", "ค้นหาหุ้น บทความ ข่าว และสรุปตลาดหุ้นไทยใน SET Monitor",
                         "ค้นหาในเว็บ", f'<a href="{pre}">SET Monitor</a> › <span aria-current="page">ค้นหา</span>',
                         "", body, [], news, now, base)
     return re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex,follow">', html_, count=1)
@@ -2038,7 +2038,6 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
         title = f"ตลาดหุ้นไทยวันนี้ | ข่าวหุ้นไทย และ {TOP_N} อันดับมูลค่าซื้อขาย"
         desc = (f"สรุปตลาดหุ้นไทยวันที่ {thai_date(data_date)} พร้อม {TOP_N} อันดับหุ้นมูลค่าซื้อขายโดยประมาณ "
                 f"และข่าวหุ้นไทยล่าสุดแยกหมวด งบการเงิน ปันผล IPO")
-    title += f" | {SITE_NAME}"
     # ชื่อหน้าและคำอธิบายของหน้าแรก (กำหนดเอง) แก้ได้ที่ HOME_TITLE / HOME_DESC ด้านบนของไฟล์
     title, desc = HOME_TITLE, HOME_DESC
 
@@ -2147,7 +2146,7 @@ def render_404(base: str, news: list[dict] | None = None, now: datetime | None =
     cards = "".join(f'<div><h3><a href="{esc(pre + h)}">{esc(t)}</a></h3><p>{esc(d)}</p></div>' for h, t, d in links)
     body = (f'<section style="padding-top:12px"><p><a class="btn" href="{esc(pre)}">กลับไปหน้าแรก {SITE_NAME}</a></p></section>'
             f'<section aria-labelledby="nf-h"><h2 id="nf-h">หน้าหลักในเว็บ</h2><div class="cols">{cards}</div></section>')
-    html_ = simple_page(pre, "", f"ไม่พบหน้าที่ค้นหา | {SITE_NAME}", "ไม่พบหน้าที่ค้นหา", "ไม่พบหน้าที่ค้นหา",
+    html_ = simple_page(pre, "", f"ไม่พบหน้าที่ค้นหา", "ไม่พบหน้าที่ค้นหา", "ไม่พบหน้าที่ค้นหา",
                         f'<a href="{esc(pre)}">SET Monitor</a> › <span aria-current="page">ไม่พบหน้า</span>',
                         '<p class="lead">ไม่มีหน้าตามลิงก์นี้ ลิงก์อาจพิมพ์ผิดหรือหน้าถูกย้ายไปแล้ว เลือกหน้าที่ต้องการจากรายการด้านล่างได้</p>',
                         body, [], news or [], now, "")
