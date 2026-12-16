@@ -1358,7 +1358,7 @@ TOP_HEAD = ('<thead><tr><th scope="col" class="rk"><button type="button" data-c=
             '<th scope="col" class="r"><button type="button" data-c="2">{price}</button></th>'
             '<th scope="col" class="r"><button type="button" data-c="3">เปลี่ยนแปลง</button></th>'
             '<th scope="col" class="r vol"><button type="button" data-c="4">ปริมาณ (ล้านหุ้น)</button></th>'
-            '<th scope="col" class="r"><button type="button" data-c="5" aria-sort="descending">มูลค่า (ล้านบาท)</button></th></tr></thead>')
+            '<th scope="col" class="r" aria-sort="descending"><button type="button" data-c="5">มูลค่า (ล้านบาท)</button></th></tr></thead>')
 
 
 def render_rows(top: list[dict]) -> str:
@@ -1586,7 +1586,7 @@ def render_spark(idx: dict | None) -> str:
     first, last = pts[0][1], pts[-1][1]
     label = (f"กราฟดัชนี SET ระหว่างวัน จาก {first:,.2f} ถึง {last:,.2f} จุด"
              + (f" เทียบราคาปิดวันก่อน {prev:,.2f} จุด" if prev else ""))
-    return (f'<figure class="spark" role="img" aria-label="{esc(label)}">'
+    return (f'<figure class="spark" aria-label="{esc(label)}">'
             + (f'<div class="sleg mono"><i></i>ปิดวันก่อน {prev:,.2f}</div>' if prev else "")
             + f'<div class="sp"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
             f'<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">'
@@ -1750,8 +1750,8 @@ def chart_panel(key: str, pts: list[tuple[float, float]], xlabels: list[tuple[fl
     basel = (f'<line x1="0" x2="{W}" y1="{y(base):.1f}" y2="{y(base):.1f}" class="cb" vector-effect="non-scaling-stroke"/>'
              if base else "")
     lx, ly = x(pts[-1][0]), y(pts[-1][1])
-    return (f'<figure class="cpanel" data-r="{key}" role="img" aria-label="{esc(label)}"{" hidden" if hidden else ""}>'
-            f'<div class="cbox"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+    return (f'<figure class="cpanel" data-r="{key}"{" hidden" if hidden else ""}>'
+            f'<div class="cbox" role="img" aria-label="{esc(label)}"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
             f'<defs><linearGradient id="cg-{key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{col}" stop-opacity=".28"/>'
             f'<stop offset="1" stop-color="{col}" stop-opacity="0"/></linearGradient></defs>{grid}{basel}'
             f'<path d="{area}" fill="url(#cg-{key})"/>'

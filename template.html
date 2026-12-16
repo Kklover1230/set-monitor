@@ -512,8 +512,8 @@ table.top.sortable thead th{background:var(--low);padding:0;border-bottom:1px so
 table.top.sortable thead button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 18px;font:600 13px var(--sans);color:var(--mute);cursor:pointer;text-align:inherit}
 table.top.sortable thead button:hover{color:var(--fg)}
 table.top.sortable thead button:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
-table.top.sortable thead button[aria-sort]{color:var(--p)}
-table.top.sortable thead button[aria-sort="descending"]::after{content:" ↓"}table.top.sortable thead button[aria-sort="ascending"]::after{content:" ↑"}
+table.top.sortable thead th[aria-sort] button{color:var(--p)}
+table.top.sortable thead th[aria-sort="descending"] button::after{content:" ↓"}table.top.sortable thead th[aria-sort="ascending"] button::after{content:" ↑"}
 table.top.sortable td,table.top.sortable tbody th{padding:14px 18px;vertical-align:middle}
 table.top.sortable tbody tr{transition:background var(--ease)}
 table.top.sortable tbody tr:hover{background:var(--low)}
@@ -784,9 +784,9 @@ box.appendChild(el("div","rbig mono",b(last.bal)+" บาท"));
 box.appendChild(el("p","rsub","ภายใน "+p.years+" ปี ที่ผลตอบแทน "+p.rate+"% ต่อปี"));
 /* กราฟแท่ง: เงินที่ฝาก + ดอกผล */
 var W=600,H=180,mx=last.bal>last.dep?last.bal:last.dep,bw=W/rows.length;
-var fig=el("figure","sbar");fig.setAttribute("role","img");
-fig.setAttribute("aria-label","กราฟการเติบโตของเงินออมรายปี ปีสุดท้าย "+b(last.bal)+" บาท ในนั้นเป็นเงินที่ฝาก "+b(last.dep)+" บาท");
-var s=sv("svg",{viewBox:"0 0 "+W+" "+H,preserveAspectRatio:"none","aria-hidden":"true",focusable:"false"});
+var fig=el("figure","sbar");
+var figl=("กราฟการเติบโตของเงินออมรายปี ปีสุดท้าย "+b(last.bal)+" บาท ในนั้นเป็นเงินที่ฝาก "+b(last.dep)+" บาท");
+var s=sv("svg",{viewBox:"0 0 "+W+" "+H,preserveAspectRatio:"none",role:"img","aria-label":figl,focusable:"false"});
 rows.forEach(function(o,i){
 var x=i*bw+bw*.15,w=bw*.7,hd=o.dep/mx*H,ht=Math.max(o.bal,0)/mx*H;
 var t=sv("rect",{x:x,y:H-ht,width:w,height:Math.max(ht-hd,0),rx:Math.min(3,w/4),"class":"sg"});
@@ -989,7 +989,7 @@ function sort(){var tb=t.tBodies[0],rows=[].slice.call(tb.rows);
  rows.sort(function(a,b){var x=val(a,cur.c),y=val(b,cur.c);return (x<y?-1:x>y?1:0)*cur.dir});
  rows.forEach(function(r){tb.appendChild(r)});
  t.querySelectorAll("thead button").forEach(function(b){var c=+b.getAttribute("data-c");
-  if(c===cur.c)b.setAttribute("aria-sort",cur.dir>0?"ascending":"descending");else b.removeAttribute("aria-sort")})}
+  var th=b.parentNode;if(c===cur.c)th.setAttribute("aria-sort",cur.dir>0?"ascending":"descending");else th.removeAttribute("aria-sort")})}
 window.resortTop=function(){t=document.querySelector("table.top.sortable");if(t&&!(cur.c===5&&cur.dir===-1))sort()};
 t.addEventListener("click",function(e){var b=e.target.closest("thead button");if(!b)return;var c=+b.getAttribute("data-c");
  if(c===cur.c)cur.dir=-cur.dir;else{cur.c=c;cur.dir=(c<=1)?1:-1}sort()});
