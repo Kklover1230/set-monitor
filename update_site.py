@@ -54,7 +54,8 @@ def org_ld(base: str) -> dict:
             "publishingPrinciples": base + "about/"}
 HOME_DESC = ("ดัชนี SET ระหว่างวัน หุ้นมูลค่าซื้อขายสูงสุด สรุปตลาดหุ้นไทยทุกวันทำการ ข่าวหุ้น "
              "และเครื่องคิดเลขการลงทุน ใช้ฟรี")
-NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก
+NEWS_PER_CAT = 5          # จำนวนข่าวต่อหมวดในหน้าแรก (การ์ดเล็กแยกหมวด)
+LATEST_N = 8              # จำนวนข่าวล่าสุดรวมทุกหมวดบนหน้าแรก (ข่าวเด่น 1 + การ์ดเล็ก 2 + รายการ 5)
 ARCHIVE_N = 20            # จำนวนข่าวต่อหมวดในหน้า "อ่านข่าวเพิ่มเติม"
 MAX_TITLE = 90           # ตัดหัวข้อข่าวที่ยาวเกินกี่ตัวอักษร เพื่อให้การ์ดแต่ละหมวดสูงใกล้เคียงกัน
 SKIP_SOURCES = {"facebook", "youtube", "tiktok", "instagram", "x", "twitter"}  # โพสต์โซเชียลมักยาวและไม่ใช่ข่าว
@@ -119,6 +120,11 @@ def page_dir(slug: str) -> tuple[str, str]:
     return (NEWS_DIR[True], THAI_PATH[slug]) if THAI_URLS else (NEWS_DIR[False], slug)
 
 
+def all_news_url() -> str:
+    """หน้ารวมข่าวทุกหมวด เช่น /ข่าวหุ้นไทย/ (เข้ารหัสเปอร์เซ็นต์แล้ว)"""
+    return urllib.parse.quote(NEWS_DIR[THAI_URLS]) + "/"
+
+
 def rel_url(slug: str) -> str:
     """เส้นทางของหน้าหมวดข่าวเทียบกับรากเว็บ (เข้ารหัสเปอร์เซ็นต์แล้ว) เช่น %E0%B8%82.../..../"""
     d, p = page_dir(slug)
@@ -131,7 +137,7 @@ def footer_nav(prefix: str, news: list[dict]) -> str:
         ("ตลาดหุ้นวันนี้", [(prefix, "หน้าแรก"), (prefix + "#summary", "สรุปตลาดวันนี้"),
                             (prefix + "#stocks", "10 อันดับมูลค่าซื้อขาย"), (prefix + "#indices", "ดัชนีตลาด"),
                             (prefix + "summary/", "สรุปตลาดย้อนหลัง")]),
-        ("ข่าวหุ้น", [(prefix + "#news", "ข่าวหุ้นไทยล่าสุด")]
+        ("ข่าวหุ้น", [(prefix + "#news", "ข่าวหุ้นไทยล่าสุด"), (prefix + all_news_url(), "ข่าวหุ้นทั้งหมด")]
                      + [(prefix + rel_url(c["slug"]), c["name"]) for c in news if c["items"]]),
         ("เครื่องมือ", [(prefix + "stock-return-calculator/", "คำนวณผลตอบแทนหุ้น"),
                        (prefix + "savings-calculator/", "คำนวณเงินออม"), (prefix + "search/", "ค้นหาในเว็บ")]),
@@ -564,8 +570,37 @@ def fetch_feed(query: str, days: int = 7) -> list[dict]:
         if len(title) > MAX_TITLE:
             title = title[:MAX_TITLE].rstrip() + "\u2026"
         if title and link.startswith("http"):
-            items.append({"title": title, "link": link, "source": source, "dt": dt})
+            items.append({"title": title, "link": link, "source": source, "dt": dt, "img": feed_image(it)})
     return items
+
+
+MRSS = "{http://search.yahoo.com/mrss/}"
+
+
+def feed_image(it) -> str:
+    """รูปปกจาก RSS (media:content / media:thumbnail / enclosure / <img> ในคำอธิบาย) ถ้ามี"""
+    for tag in (MRSS + "thumbnail", MRSS + "content"):
+        for el in it.iter(tag):
+            url = el.get("url") or ""
+            if url.startswith("https://") and el.get("medium", "image") == "image":
+                return url
+    enc = it.find("enclosure")
+    if enc is not None and (enc.get("type") or "").startswith("image/") and (enc.get("url") or "").startswith("https://"):
+        return enc.get("url")
+    m = re.search(r'<img[^>]+src="(https://[^"]+)"', it.findtext("description") or "")
+    return html.unescape(m.group(1)) if m else ""
+
+
+def news_thumb(i: dict, slug: str, pre: str) -> str:
+    """รูปปกเล็กหน้าข่าว ใช้รูปจากข่าวถ้ามี ไม่มีก็ใช้ภาพประจำหมวดของเว็บ (assets/news/<หมวด>-1..3.svg)"""
+    alt = ""  # หัวข้อข่าวอยู่ข้างรูปแล้ว รูปจึงเป็นภาพประกอบ
+    if i.get("img"):
+        return (f'<img class="nthumb" src="{esc(i["img"])}" alt="{alt}" width="64" height="64" '
+                'loading="lazy" decoding="async" referrerpolicy="no-referrer">')
+    icon = slug if (ROOT / "assets" / "news" / f"{slug}-1.svg").exists() else "market"
+    n = sum(map(ord, i["title"])) % 3 + 1  # สลับโทนสีให้รายการติดกันไม่เหมือนกันทั้งหมด
+    return (f'<img class="nthumb" src="{pre}images/news/{icon}-{n}.svg" alt="{alt}" width="64" height="64" '
+            'loading="lazy" decoding="async">')
 
 
 def title_key(title: str) -> str:
@@ -597,9 +632,26 @@ def fetch_news() -> list[dict]:
     return out
 
 
-def home_view(news: list[dict]) -> list[dict]:
-    """มุมมองหน้าแรก: หมวดละ NEWS_PER_CAT ข่าว และไม่ซ้ำกันข้ามหมวด"""
+def latest_news(news: list[dict], n: int = LATEST_N) -> list[dict]:
+    """ข่าวใหม่สุด n รายการ รวมจากทุกหมวด เรียงตามเวลา ไม่ซ้ำกัน (เก็บหมวดของข่าวไว้ใช้แสดงป้ายหมวด)"""
+    oldest = datetime(1970, 1, 1, tzinfo=TZ)
+    pool = [dict(i, cat=c["slug"], cat_name=c["name"]) for c in news for i in c["items"]]
+    pool.sort(key=lambda i: i["dt"] or oldest, reverse=True)
     seen, out = set(), []
+    for i in pool:
+        k = title_key(i["title"])
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(i)
+        if len(out) >= n:
+            break
+    return out
+
+
+def home_view(news: list[dict], skip: set | None = None) -> list[dict]:
+    """มุมมองหน้าแรก: หมวดละ NEWS_PER_CAT ข่าว ไม่ซ้ำกันข้ามหมวด และไม่ซ้ำกับคอลัมน์ข่าวล่าสุด (skip)"""
+    seen, out = set(skip or ()), []
     for c in news:
         picked = []
         for i in c["items"]:
@@ -614,49 +666,67 @@ def home_view(news: list[dict]) -> list[dict]:
     return out
 
 
-def render_news(news: list[dict]) -> tuple[str, str, list[dict]]:
-    flat = [i for c in news for i in c["items"]]
-    if not flat:
+def news_when(i: dict) -> str:
+    if not i["dt"]:
+        return ""
+    d = i["dt"]
+    return f'<time datetime="{d.isoformat()}">{thai_date(d.date())} {d.strftime("%H:%M")} น.</time>'
+
+
+def hero_img(i: dict, slug: str, eager: bool = False) -> str:
+    """รูปปก 16:9 ใช้รูปจากข่าวถ้ามี ไม่มีก็ใช้ภาพประจำหมวดวางกลางบนพื้นเบลอสีเดียวกัน"""
+    load = 'loading="eager" fetchpriority="high"' if eager else 'loading="lazy"'
+    if i.get("img"):
+        return (f'<img class="nhero" src="{esc(i["img"])}" alt="" width="640" height="360" {load} '
+                'decoding="async" referrerpolicy="no-referrer">')
+    src = re.search(r'src="([^"]+)"', news_thumb(i, slug, "")).group(1)
+    return (f'<div class="nhero nfb" style="background-image:url(\'{src}\')">'
+            f'<img src="{src}" alt="" width="64" height="64" decoding="async" {load}></div>')
+
+
+def render_latest(latest: list[dict]) -> str:
+    """กล่องข่าวล่าสุดหน้าแรก: ซ้าย = ข่าวเด่น 1 + การ์ดเล็ก 2 / ขวา = รายการข่าวพร้อมรูปเล็ก"""
+    def body(i: dict) -> str:
+        meta = " · ".join(x for x in (esc(i["source"]), news_when(i)) if x)
+        return (f'<a class="ntag" href="{rel_url(i["cat"])}">{esc(i["cat_name"])}</a>'
+                f'<a class="nt" href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">{esc(i["title"])}</a>'
+                f'<span class="meta">{meta}</span>')
+    lead, cards, rest = latest[:1], latest[1:3], latest[3:]
+    left = "".join(f'<article class="nlead">{hero_img(i, i["cat"], True)}<div>{body(i)}</div></article>' for i in lead)
+    if cards:
+        left += ('<div class="ncards">' + "".join(
+            f'<article class="ncard">{hero_img(i, i["cat"])}<div>{body(i)}</div></article>' for i in cards) + "</div>")
+    right = "".join(f'<li>{news_thumb(i, i["cat"], "")}<div>{body(i)}</div></li>' for i in rest)
+    return (f'<div class="newslatest" id="news-latest"><h3><span>ข่าวล่าสุด</span><small>รวมทุกหมวด</small></h3>'
+            f'<div class="nl-body"><div class="nl-main">{left}</div>'
+            + (f'<ol class="latest">{right}</ol>' if right else "") + '</div></div>'
+            f'<div class="secfoot"><a class="seeall" href="{all_news_url()}">ดูข่าวทั้งหมด</a></div>')
+
+
+def render_news(news: list[dict], latest: list[dict]) -> tuple[str, str, list[dict]]:
+    """ส่วนข่าวหน้าแรก: แถบเมนูหมวด + กล่องข่าวล่าสุดรวมทุกหมวด (ข่าวแยกหมวดอยู่ในหน้าของแต่ละหมวด)"""
+    if not latest:
         return "", '<p class="note">ไม่สามารถโหลดหัวข้อข่าวในรอบนี้ จะลองใหม่ในรอบอัปเดตถัดไป</p>', []
-    chips, blocks = [], []
-    for c in news:
-        if not c["items"]:
-            continue
-        k = len(chips)
-        tone = "c1" if k % 2 == 0 else "c2"
-        chips.append(f'<a class="{tone}" href="{rel_url(c["slug"])}">{esc(c["name"])}</a>')
-        lis = []
-        for i in c["items"]:
-            when = ""
-            if i["dt"]:
-                d = i["dt"]
-                when = (f'<time datetime="{d.isoformat()}">{thai_date(d.date())} '
-                        f'{d.strftime("%H:%M")} น.</time>')
-            meta = " · ".join(x for x in (esc(i["source"]), when) if x)
-            lis.append(f'<li><a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">'
-                       f'{esc(i["title"])}</a><span class="meta">{meta}</span></li>')
-        more = ""
-        if c.get("total"):
-            more = (f'<a class="more" href="{rel_url(c["slug"])}">'
-                    f'อ่านข่าวเพิ่มเติม</a>')
-        blocks.append(f'<div class="newscat {tone}" id="news-{c["slug"]}"><h3>'
-                      f'<span>{esc(c["name"])}</span></h3>'
-                      f'<ul class="news">{"".join(lis)}</ul>{more}</div>')
+    chips = [f'<a class="{"c1" if k % 2 == 0 else "c2"}" href="{rel_url(c["slug"])}">{esc(c["name"])}</a>'
+             for k, c in enumerate(c for c in news if c["items"])]
     nav = '<nav class="menubar" aria-label="หมวดข่าว">' + "".join(chips) + "</nav>"
-    return nav, '<div class="newsgrid">' + "".join(blocks) + "</div>", flat
+    return nav, render_latest(latest), list(latest)
 
 
-def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> str:
+def render_news_page(cat: dict, news: list[dict], now: datetime, base: str, root: str = "../../") -> str:
+    """หน้ารายการข่าวของหมวด หรือหน้ารวมข่าวทุกหมวด (cat["slug"] == "all", root="../")"""
+    is_all = cat["slug"] == "all"
     tpl = (ROOT / "news_page.html").read_text(encoding="utf-8")
     style = re.search(r"<style>(.*?)</style>", (ROOT / "template.html").read_text(encoding="utf-8"), re.S).group(1)
     visible = [c for c in news if c["items"]]
-    chips, tone = [], "c1"
+    cur_all = ' aria-current="page"' if is_all else ""
+    chips, tone = [f'<a class="c1" href="{root}{all_news_url()}"{cur_all}>ข่าวทั้งหมด</a>'], "c1"
     for k, c in enumerate(visible):
         t = "c1" if k % 2 == 0 else "c2"
         cur = ' aria-current="page"' if c["slug"] == cat["slug"] else ""
         if cur:
             tone = t
-        chips.append(f'<a class="{t}" href="../../{rel_url(c["slug"])}"{cur}>{esc(c["name"])}</a>')
+        chips.append(f'<a class="{t}" href="{root}{rel_url(c["slug"])}"{cur}>{esc(c["name"])}</a>')
     lis = []
     for n, i in enumerate(cat["items"], 1):
         when = ""
@@ -664,7 +734,8 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
             d = i["dt"]
             when = f'<time datetime="{d.isoformat()}">{thai_date(d.date())} {d.strftime("%H:%M")} น.</time>'
         meta = " · ".join(x for x in (esc(i["source"]), when) if x)
-        lis.append(f'<li><span class="idx mono">{n:02d}</span><div>'
+        tag = f'<a class="ntag" href="{root}{rel_url(i["cat"])}">{esc(i["cat_name"])}</a>' if is_all else ""
+        lis.append(f'<li class="nw"><span class="idx mono">{n:02d}</span>{news_thumb(i, i.get("cat", cat["slug"]), root)}<div>{tag}'
                    f'<a href="{esc(i["link"])}" target="_blank" rel="noopener nofollow">{esc(i["title"])}</a>'
                    f'<span class="meta">{meta}</span></div></li>')
     name, count = cat["name"], len(cat["items"])
@@ -674,7 +745,7 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
     desc = f"{kw} ล่าสุด: {heads} อัปเดต {thai_date(now.date())} รวม {count} หัวข้อข่าวหุ้นไทย ลิงก์ไปยังสำนักข่าวต้นทาง"
     if len(desc) > 160:
         desc = desc[:157].rstrip() + "…"
-    url = f"{base}{rel_url(cat['slug'])}" if base else ""
+    url = (f"{base}{all_news_url()}" if is_all else f"{base}{rel_url(cat['slug'])}") if base else ""
     canon = f'<link rel="canonical" href="{esc(url)}">\n<meta property="og:url" content="{esc(url)}">' if url else ""
     graph = [
         {"@type": "CollectionPage", "name": title, "description": desc, "inLanguage": "th",
@@ -687,11 +758,13 @@ def render_news_page(cat: dict, news: list[dict], now: datetime, base: str) -> s
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
             {"@type": "ListItem", "position": 2, "name": "ข่าวหุ้น", "item": base + "#news"},
-            {"@type": "ListItem", "position": 3, "name": name, "item": url}]})
+            {"@type": "ListItem", "position": 3, "name": name, "item": url}] if not is_all else [
+            {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
+            {"@type": "ListItem", "position": 2, "name": name, "item": url}]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
     repl = {
         "STYLE": style, "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld,
-        "NAME": esc(name), "ROOT": "../../", "FOOTER_NAV": footer_nav("../../", news), "TONE": tone, "COUNT": str(count), "CHIPS": "".join(chips),
+        "NAME": esc(name), "ROOT": root, "FOOTER_NAV": footer_nav(root, news), "TONE": tone, "COUNT": str(count), "CHIPS": "".join(chips),
         "LIST": "".join(lis),
         "UPDATED": now.strftime("%d/%m/%Y %H:%M") + " น. (เวลาไทย)",
         "UPDATED_ISO": now.isoformat(timespec="minutes"),
@@ -2041,7 +2114,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     # ชื่อหน้าและคำอธิบายของหน้าแรก (กำหนดเอง) แก้ได้ที่ HOME_TITLE / HOME_DESC ด้านบนของไฟล์
     title, desc = HOME_TITLE, HOME_DESC
 
-    news_nav, news_html, flat_news = render_news(home_view(news))
+    news_nav, news_html, flat_news = render_news(news, latest_news(news))
 
     canon = ""
     if base:
@@ -2350,6 +2423,13 @@ def main() -> int:
     (out / "live.json").write_text(json.dumps(LIVE, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     urls = [(base, now.date())] if base else []
     cats = [c for c in news if c["items"]]
+    if cats:  # หน้ารวมข่าวทุกหมวด (ปุ่ม "ดูข่าวทั้งหมด" ในหน้าแรก)
+        every = {"slug": "all", "name": "ข่าวหุ้นไทยทั้งหมด", "items": latest_news(news, 10**6)}
+        folder = out / NEWS_DIR[THAI_URLS]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render_news_page(every, news, now, base, "../"), encoding="utf-8")
+        if base:
+            urls.append((base + all_news_url(), now.date()))
     for c in cats:
         d, p = page_dir(c["slug"])
         folder = out / d / p
@@ -2425,6 +2505,8 @@ def main() -> int:
         print("คำเตือน: สร้างข้อมูลค้นหาไม่ได้:", repr(e), file=sys.stderr)
     if IMAGES_DIR.is_dir():
         shutil.copytree(IMAGES_DIR, out / "images", dirs_exist_ok=True)
+    if (ROOT / "assets" / "news").is_dir():  # ภาพประจำหมวดข่าว ใช้แทนเมื่อข่าวไม่มีรูป
+        shutil.copytree(ROOT / "assets" / "news", out / "images" / "news", dirs_exist_ok=True)
     if (ROOT / "assets" / "fonts").is_dir():  # ฟอนต์ที่เก็บในเว็บเอง (แทน Google Fonts)
         shutil.copytree(ROOT / "assets" / "fonts", out / "fonts", dirs_exist_ok=True)
     if IMG_INFO:  # รูป WebP ที่ย่อแล้ว
