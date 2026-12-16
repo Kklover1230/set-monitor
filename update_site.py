@@ -750,8 +750,16 @@ def load_articles(now: datetime) -> list[dict]:
         tags = meta.get("tags") or []
         if isinstance(tags, str):
             tags = tags.split(",")
+        faq = []  # คำถามที่พบบ่อยในส่วนหัวบทความ (faq: - q: ... a: ...) แสดงท้ายบทความ + schema FAQPage
+        for x in meta.get("faq") or []:
+            if isinstance(x, dict):
+                q = " ".join(str(x.get("q") or x.get("question") or "").split())
+                ans = " ".join(str(x.get("a") or x.get("answer") or "").split())
+                if q and ans:
+                    faq.append((q, ans))
         seen.add(slug)
-        out.append({"slug": slug, "title": title, "date": dt, "desc": desc, "body": body,
+        out.append({"slug": slug, "title": title, "date": dt, "desc": desc, "body": body, "faq": faq,
+                    "updated": as_dt(meta.get("updated")),
                     "cover": str(meta.get("cover") or "").strip(),
                     "cover_alt": str(meta.get("cover_alt") or "").strip() or title,
                     "tags": [str(t).strip() for t in tags if str(t).strip()]})
@@ -923,11 +931,15 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
         og.append('<meta name="twitter:card" content="summary">')
     org = {"@type": "Organization", "name": SITE_NAME, **({"url": base} if base else {})}
     art = {"@type": "Article", "headline": a["title"][:110], "description": a["desc"], "inLanguage": "th",
-           "datePublished": a["date"].isoformat(), "dateModified": a["date"].isoformat(),
+           "datePublished": a["date"].isoformat(),
+           "dateModified": (a.get("updated") or a["date"]).astimezone(TZ).isoformat(),
            "author": org, "publisher": org, **({"image": [cover_abs]} if cover_abs else {}),
            **({"mainEntityOfPage": url, "url": url} if url else {}),
            **({"keywords": ", ".join(a["tags"])} if a["tags"] else {})}
     graph = [art]
+    if a.get("faq"):
+        graph.append({"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in a["faq"]]})
     if base:
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": SITE_NAME, "item": base},
@@ -936,6 +948,12 @@ def render_article(a: dict, articles: list[dict], news: list[dict], now: datetim
     body = body_images(a["body"], pre).replace('src="/images/', f'src="{pre}images/').replace('href="/images/', f'href="{pre}images/')
     cover = (picture(a["cover"], pre, a["cover_alt"], "cover", lazy=False, w=1200, h=630) if a["cover"] else "")
     tags = tag_list(a["tags"], pre)
+    if a.get("faq"):  # วางก่อนเส้นคั่นสุดท้าย (ส่วนลิงก์อ่านต่อ/หมายเหตุ) ถ้ามี
+        faq_html = ('<section aria-labelledby="afaq-h"><h2 id="afaq-h">คำถามที่พบบ่อย</h2><div class="faqlist">'
+                    + "".join(f"<div><h3>{esc(q)}</h3><p>{esc(ans)}</p></div>" for q, ans in a["faq"])
+                    + "</div></section>")
+        head, hr, tail = body.rpartition("<hr />")
+        body = head + faq_html + hr + tail if hr else body + faq_html
     others = [o for o in articles if o["slug"] != a["slug"]][:3]
     more = ""
     if others:
