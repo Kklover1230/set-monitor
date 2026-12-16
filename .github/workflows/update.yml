@@ -58,7 +58,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ARTICLE_MODEL: ${{ vars.ARTICLE_MODEL }}   # เว้นว่าง = claude-sonnet-5-5
-        run: python write_daily_article.py
+          ARTICLE_REVISE: ${{ vars.ARTICLE_REVISE }}
+        run: python write_daily_article.py   # ตั้ง Variable ARTICLE_REVISE=0 ถ้าไม่ต้องการรอบขัดเกลา (ประหยัดครึ่งหนึ่ง)
       - name: สร้างหน้าเว็บใหม่ให้มีบทความของวันนี้
         if: steps.article.outputs.written == 'true'
         run: python update_site.py --news-only || echo "::warning::สร้างหน้าเว็บใหม่ไม่สำเร็จ บทความจะขึ้นในรอบถัดไป"
