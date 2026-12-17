@@ -32,6 +32,8 @@ EFFORT = os.environ.get("ARTICLE_EFFORT") or "medium"
 SLUG_PREFIX = "market-summary-"
 TAGS = ["สรุปตลาดรายวัน", "ข่าวหุ้นวันนี้"]
 MAX_NEWS = 40            # หัวข้อข่าวสูงสุดที่ส่งให้ AI
+WRITE_AT = (17, 25)      # เริ่มเขียนได้ตั้งแต่ 17:25 น. (รอบสรุปตลาด 17:30 น.)
+PUBLISH_AT = (18, 0)     # เวลาเผยแพร่บทความ (ตั้งเวลาไว้ในไฟล์ หน้าเว็บจะแสดงเมื่อสร้างเว็บรอบ 18:00 น.)
 
 SYSTEM = """คุณเป็นนักเขียนบทความการลงทุนภาษาไทยของเว็บ SET Monitor เขียนสรุปตลาดหุ้นไทยประจำวันให้นักลงทุนรายย่อยและมือใหม่อ่าน
 บทความต้องอ่านแล้วเหมือนคนจริงเขียน ติดอันดับ Google ได้ (SEO) และถูกหยิบไปตอบโดยผู้ช่วย AI ได้ง่าย (AEO)
@@ -316,8 +318,8 @@ def main() -> int:
     if hol:
         log(f"วันนี้ตลาดหยุด ({hol}) ไม่เขียนบทความ")
         return 0
-    if now.hour < us.CLOSE_HOUR and not force:
-        log("ยังไม่ถึงเวลาตลาดปิด (17:00 น.) ไม่เขียนบทความ")
+    if (now.hour, now.minute) < WRITE_AT and not force:
+        log(f"ยังไม่ถึง {WRITE_AT[0]}:{WRITE_AT[1]:02d} น. ไม่เขียนบทความ")
         return 0
     if not force and (out.exists() or exists_in_repo(rel)):
         log(f"มีบทความของวันนี้แล้ว ({rel}) ข้าม")
@@ -359,10 +361,14 @@ def main() -> int:
         title = one_line(f"สรุปหุ้นไทยวันนี้ {date_th} {title}", 80)
     faq = [{"q": one_line(tidy(x["q"]), 150), "a": one_line(tidy(x["a"]), 400)} for x in art.get("faq") or []
            if str(x.get("q", "")).strip() and str(x.get("a", "")).strip()][:5]
+    pub = now.replace(hour=PUBLISH_AT[0], minute=PUBLISH_AT[1], second=0, microsecond=0)
+    live_now = pub <= now  # รอบนี้รันหลังเวลาเผยแพร่แล้ว (เช่น รอบสำรองที่ช้า) ให้ขึ้นเว็บทันที
+    if live_now:
+        pub = now - timedelta(minutes=1)
     front = {
         "title": title,
         "slug": slug,
-        "date": (now - timedelta(minutes=1)).isoformat(timespec="minutes"),
+        "date": pub.isoformat(timespec="minutes"),
         "description": one_line(tidy(art["description"]), 160),
         "tags": TAGS,
         "draft": False,
@@ -377,9 +383,9 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("---\n" + yaml.safe_dump(front, allow_unicode=True, sort_keys=False) + "---\n" + body,
                    encoding="utf-8")
-    log(f"เขียนบทความแล้ว: {rel} ({title})")
+    log(f"เขียนบทความแล้ว: {rel} ({title}) เผยแพร่ {pub:%H:%M} น.")
     gh_out = os.environ.get("GITHUB_OUTPUT")
-    if gh_out:
+    if gh_out and live_now:  # ถ้ายังไม่ถึงเวลาเผยแพร่ ไม่ต้องสร้างเว็บใหม่ รอบ 18:00 น. จะแสดงบทความเอง
         with open(gh_out, "a", encoding="utf-8") as f:
             f.write("written=true\n")
     return 0
