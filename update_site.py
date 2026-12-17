@@ -1662,11 +1662,66 @@ def render_sectors(rows: list[dict]) -> str:
             '<p class="note">% เฉลี่ยถ่วงน้ำหนักด้วยมูลค่าซื้อขายของหุ้นในกลุ่ม</p></div>')
 
 
+SET_INFO_URL = "https://www.set.or.th/api/set/index/info/list?type=INDEX"
+_OFFICIAL: dict | None = None  # มูลค่าซื้อขายรวมจาก ตลท. (ดึงครั้งเดียวต่อรอบ)
+
+
+def fetch_official_turnover() -> dict:
+    """มูลค่าซื้อขายรวมทั้งตลาด (SET + mai) จาก API หน้าเว็บ set.or.th ตัวเลขเดียวกับที่ ตลท. แสดง
+    คืนค่า {"date": "YYYY-MM-DD", "value": ล้านบาท, "vol": ล้านหุ้น} หรือ {} ถ้าดึงไม่ได้
+    (ใช้ curl_cffi ปลอมเป็นเบราว์เซอร์ เพราะเว็บ ตลท. บล็อกคำขอที่ไม่ใช่เบราว์เซอร์)"""
+    global _OFFICIAL
+    if _OFFICIAL is not None:
+        return _OFFICIAL
+    _OFFICIAL = {}
+    try:
+        from curl_cffi import requests as creq
+    except ImportError:
+        print("คำเตือน: ไม่มี curl_cffi ใช้มูลค่าซื้อขายโดยประมาณจาก Yahoo แทน", file=sys.stderr)
+        return _OFFICIAL
+    try:
+        with creq.Session(impersonate="chrome") as ses:
+            ses.get("https://www.set.or.th/th/market/index/set/overview", timeout=30)  # รับคุกกี้ก่อน
+            r = ses.get(SET_INFO_URL, timeout=30, headers={
+                "Accept": "application/json, text/plain, */*",
+                "Referer": "https://www.set.or.th/th/market/index/set/overview"})
+            r.raise_for_status()
+            items = {str(x.get("symbol", "")).upper(): x for x in r.json().get("indexIndustrySectors", [])}
+        s, m = items.get("SET"), items.get("MAI")
+        if not s or not ok(s.get("value")) or s["value"] <= 0:
+            raise ValueError("ไม่พบมูลค่าซื้อขายของ SET")
+        when = str(s.get("marketDateTime") or "")[:10]
+        date.fromisoformat(when)
+        val = float(s["value"]) + (float(m["value"]) if m and ok(m.get("value")) else 0)
+        vol = float(s.get("volume") or 0) + (float(m.get("volume") or 0) if m else 0)
+        _OFFICIAL = {"date": when, "value": val / 1e6, "vol": vol / 1e6}
+        print(f"มูลค่าซื้อขายรวมจาก set.or.th วันที่ {when}: {_OFFICIAL['value']:,.0f} ล้านบาท", file=sys.stderr)
+    except Exception as e:
+        print("คำเตือน: ดึงมูลค่าซื้อขายจาก set.or.th ไม่ได้ ใช้ค่าประมาณจาก Yahoo แทน:", repr(e), file=sys.stderr)
+    return _OFFICIAL
+
+
+def market_total(rows: list[dict]) -> tuple[float, float, bool]:
+    """(มูลค่าซื้อขายรวม ล้านบาท, ปริมาณ ล้านหุ้น, เป็นตัวเลขทางการของ ตลท. หรือไม่)
+    ใช้ตัวเลขจาก ตลท. เมื่อวันที่ตรงกับข้อมูลหุ้น ไม่เช่นนั้นรวมค่าประมาณจาก Yahoo"""
+    est = sum(r["value"] for r in rows)
+    vol = sum(r.get("vol") or 0 for r in rows) / 1e6
+    days = {str(r.get("date"))[:10] for r in rows if r.get("date")}
+    off = fetch_official_turnover() if rows else {}
+    if off and days and off["date"] == max(days):
+        return off["value"], off["vol"] or vol, True
+    return est, vol, False
+
+
+def approx(official: bool) -> str:
+    return "" if official else "โดยประมาณ"
+
+
 def render_breadth(fresh: list[dict]) -> str:
     up = sum(1 for r in fresh if r["chg"] > 0)
     down = sum(1 for r in fresh if r["chg"] < 0)
     flat = len(fresh) - up - down
-    total = sum(r["value"] for r in fresh)
+    total, _, off = market_total(fresh)
     return (
         f'<div class="breadth"><div class="label">ภาพรวมหุ้นที่ติดตาม {len(fresh)} ตัว</div>'
         f'<div class="bbar" role="img" aria-label="ขึ้น {up} ไม่เปลี่ยน {flat} ลง {down}">'
@@ -1675,7 +1730,8 @@ def render_breadth(fresh: list[dict]) -> str:
         f'<span style="flex:{down};background:var(--r)"></span></div>'
         f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>ไม่เปลี่ยน {flat}</span>'
         f'<span class="d">ลง {down}</span></div>'
-        f'<p class="note">มูลค่าซื้อขายรวมโดยประมาณของหุ้นที่ติดตาม {total:,.0f} ล้านบาท</p></div>'
+        + (f'<p class="note">มูลค่าซื้อขายรวมทั้งตลาด (SET + mai) {total:,.0f} ล้านบาท ที่มา: ตลท.</p></div>' if off else
+         f'<p class="note">มูลค่าซื้อขายรวมโดยประมาณของหุ้นที่ติดตาม {total:,.0f} ล้านบาท</p></div>')
     )
 
 
@@ -1709,7 +1765,7 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
     up = sum(1 for r in fresh if r["chg"] > 0)
     down = sum(1 for r in fresh if r["chg"] < 0)
     flat = n - up - down
-    total = sum(r["value"] for r in fresh)
+    total, _, off = market_total(fresh)
     if up >= 2 * max(down, 1) and up > down:
         tone = "หุ้นขึ้นมากกว่าหุ้นลงตั้งแต่ 2 เท่าขึ้นไป"
     elif down >= 2 * max(up, 1) and down > up:
@@ -1718,7 +1774,8 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
         tone = "จำนวนหุ้นขึ้นและหุ้นลงไม่ห่างกันถึง 2 เท่า"
     paras.append(
         f'จากหุ้นที่ติดตาม {n} ตัว มี {up} ตัวปรับขึ้น {down} ตัวปรับลง และ {flat} ตัวไม่เปลี่ยนแปลง '
-        f'({up / n * 100:.0f}% ปรับขึ้น) {tone} มูลค่าซื้อขายรวมโดยประมาณของกลุ่มนี้ราว {total:,.0f} ล้านบาท')
+        f'({up / n * 100:.0f}% ปรับขึ้น) {tone} ' + (f'มูลค่าซื้อขายรวมทั้งตลาด {total:,.0f} ล้านบาท' if off else
+                     f'มูลค่าซื้อขายรวมโดยประมาณของกลุ่มนี้ราว {total:,.0f} ล้านบาท'))
 
     # 3) มูลค่าซื้อขายสูงสุด
     lead = ", ".join(f'{esc(r["symbol"])} {r["value"]:,.0f} ล้านบาท ปิดที่ {r["close"]:,.2f} บาท '
@@ -1763,7 +1820,7 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
               f'<span style="flex:{down};background:var(--r)"></span></div>'
               f'<div class="bnums mono"><span class="u">ขึ้น {up}</span><span>เท่าเดิม {flat}</span>'
               f'<span class="d">ลง {down}</span></div></div>')
-    st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายรวมโดยประมาณ</div>'
+    st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายรวม{approx(off)}</div>'
               f'<div class="kmid mono">{total:,.0f} <small>ล้านบาท</small></div></div>')
     if top:
         st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายสูงสุด</div>'
@@ -2081,10 +2138,10 @@ def render_stats(idx: dict | None, rows: list[dict]) -> str:
         items += [("เปิด", f(idx.get("open")), ""), ("สูงสุด", f(idx.get("high")), "u"),
                   ("ต่ำสุด", f(idx.get("low")), "d"), ("ปิดก่อนหน้า", f(idx.get("prev")), "")]
     if rows:
-        items.append(("มูลค่าซื้อขาย (ล้านบาท)", f'{sum(r["value"] for r in rows):,.0f}', ""))
-        vol = sum(r.get("vol") or 0 for r in rows)
+        total, vol, _ = market_total(rows)
+        items.append(("มูลค่าซื้อขาย (ล้านบาท)", f'{total:,.0f}', ""))
         if vol:
-            items.append(("ปริมาณ (ล้านหุ้น)", f"{vol / 1e6:,.0f}", ""))
+            items.append(("ปริมาณ (ล้านหุ้น)", f"{vol:,.0f}", ""))
     return "".join(f'<div><dt>{esc(k)}</dt><dd class="mono {c}">{v}</dd></div>' for k, v, c in items)
 
 
@@ -2100,13 +2157,16 @@ def render_tiles(board: list[dict], rows: list[dict], data_date: date, intraday_
                    f'<p class="tv mono" data-k="t:{esc(lab)}" data-v="{i["close"]:.4f}">{i["close"]:,.2f}</p>'
                    f'{fmt_chg(i.get("chg"), i.get("pct"))}{mini_spark(spark, up)}</div>')
     if rows:
-        total = sum(r["value"] for r in rows)
+        total, _, off = market_total(rows)
         hist = TURNOVER_DATA or {}
         series = [hist[k]["value"] for k in sorted(hist) if k < data_date.isoformat()][-19:]
         if intraday_at:
             chg = f'<p class="tc mono">สะสมถึง {esc(intraday_at)}</p>'
         else:
             prev = sum(r.get("pvalue") or 0 for r in rows)
+            if off:  # เทียบกับวันก่อนจากตัวเลข ตลท. ที่บันทึกไว้เท่านั้น ไม่ปนกับค่าประมาณ
+                pk = [k for k in sorted(hist) if k < data_date.isoformat()]
+                prev = hist[pk[-1]]["value"] if pk and hist[pk[-1]].get("src") == "set" else 0
             chg = fmt_chg(total - prev, (total / prev - 1) * 100, 0) if prev else fmt_chg(None, None)
         prevs = series[-1] if series else None
         out.append(f'<div class="tile"><p class="tl">มูลค่าซื้อขาย</p>'
@@ -2231,8 +2291,9 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     global SNAPSHOT, TURNOVER_DATA
     TURNOVER_DATA = load_turnover()
     if fresh:  # มูลค่าซื้อขายรวมของวันที่ปิดตลาดแล้ว เก็บไว้วาดกราฟย้อนหลัง
-        TURNOVER_DATA[data_date.isoformat()] = {"value": round(sum(r["value"] for r in fresh), 1),
-                                               "vol": round(sum(r.get("vol") or 0 for r in fresh) / 1e6, 2)}
+        total, vol, off = market_total(fresh)
+        TURNOVER_DATA[data_date.isoformat()] = {"value": round(total, 1), "vol": round(vol, 2),
+                                               **({"src": "set"} if off else {})}
     sidx = next((i for i in indices if i["label"] == "SET"), None)
     summary_html = render_summary(top, sidx, fresh, data_date)
     lead = re.search(r'<div class="card sumtxt"><p>(.*?)</p>', summary_html)
