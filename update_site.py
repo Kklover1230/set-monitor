@@ -1343,7 +1343,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
     pre, path = "../../", f'summary/{s["date"]}/'
     title = summary_title(s)
     desc = re.sub(r"<[^>]+>", "", s.get("lead") or "")[:160] or title
-    pub = datetime.combine(s["d"], datetime.min.time(), TZ).replace(hour=CLOSE_HOUR).isoformat()
+    pub = datetime.combine(s["d"], datetime.min.time(), TZ).replace(hour=17, minute=30).isoformat()  # สรุปตลาดสร้างรอบ 17:30 น.
     org = org_ld(base)
     graph = [{"@type": "Article", "headline": title[:110], "description": desc, "inLanguage": "th",
               "datePublished": pub, "dateModified": s.get("saved") or pub, "author": org, "publisher": org,
@@ -1373,7 +1373,7 @@ def render_summary_day(s: dict, newer: dict | None, older: dict | None, news: li
     return simple_page(pre, path, f"{title}", desc, esc(f'สรุปตลาดหุ้นไทยวันที่ {thai_date(s["d"])}'),
                        f'<a href="{pre}">SET Monitor</a> › <a href="{pre}summary/">สรุปตลาดย้อนหลัง</a> › '
                        f'<span aria-current="page">{esc(thai_date(s["d"]))}</span>',
-                       '<p class="byline">สรุปจากราคาปิด เผยแพร่หลังตลาดปิด ประมาณ 17:00 น.</p>',
+                       '<p class="byline">สรุปจากราคาปิด เผยแพร่หลังตลาดปิด ประมาณ 17:30 น.</p>',
                        body, graph, news, now, base, "article")
 
 
@@ -1769,7 +1769,7 @@ def render_summary(top: list[dict], idx: dict | None, fresh: list[dict], data_da
         st.append(f'<div class="krow"><div class="label">มูลค่าซื้อขายสูงสุด</div>'
                   f'<div class="kmid mono">{esc(top[0]["symbol"])} <small>{top[0]["value"]:,.0f} ล้านบาท</small></div></div>')
     return (f'<h2 id="summary-h">สรุปตลาดหุ้นไทยวันที่ {esc(d)}</h2>'
-            f'<p class="lede">สรุปจากราคาปิด อัปเดตทุกวันทำการหลังตลาดปิด เวลาประมาณ 17:00 น.</p>'
+            f'<p class="lede">สรุปจากราคาปิด อัปเดตทุกวันทำการหลังตลาดปิด เวลาประมาณ 17:30 น.</p>'
             f'<div class="cols2 sumgrid"><div class="card sumtxt">{body}</div>'
             f'<aside class="card g sumstat" aria-label="ตัวเลขสำคัญของวัน">{"".join(st)}</aside></div>')
 
