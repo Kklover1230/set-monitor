@@ -1,0 +1,7 @@
+name = "set-monitor-live"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# เวลา UTC: 03:00–09:55 = 10:00–16:55 น. เวลาไทย ทุก 5 นาที จันทร์–ศุกร์
+crons = ["*/5 3-9 * * mon-fri"]

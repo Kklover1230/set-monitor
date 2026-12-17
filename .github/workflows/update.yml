@@ -8,9 +8,15 @@ on:
     - cron: "5 10 * * 1-5"
     # รอบสำรอง 17:40 น. เผื่อ Yahoo ส่งข้อมูลล่าช้า หรือรอบแรกถูกเลื่อน
     - cron: "40 10 * * 1-5"
-    # ทุก 10 นาที: อัปเดตราคา SET ล่าสุดที่ส่วนหัว และข่าว 6 หมวด (สรุปตลาดใช้ราคาปิดที่เก็บไว้จากรอบเต็มล่าสุด)
+    # ทุก 10 นาที (GitHub มักรันช้ากว่ากำหนดมาก ระหว่างตลาดเปิดให้ใช้ตัวเรียกใน live-trigger/ แทน): อัปเดตราคา SET ล่าสุดที่ส่วนหัว และข่าว 6 หมวด (สรุปตลาดใช้ราคาปิดที่เก็บไว้จากรอบเต็มล่าสุด)
     - cron: "*/10 * * * *"
-  workflow_dispatch:   # กดรันเองได้จากแท็บ Actions (อัปเดตทั้งหมด)
+  workflow_dispatch:   # กดรันเองได้จากแท็บ Actions
+    inputs:
+      mode:
+        description: "full = อัปเดตทั้งหมด, live = อัปเดตราคาล่าสุดและข่าว (ใช้กับตัวเรียกจาก Cloudflare ระหว่างตลาดเปิด)"
+        type: choice
+        options: [full, live]
+        default: full
 
 permissions:
   contents: write   # ให้บันทึกข้อมูลถาวร (โฟลเดอร์ data/) กลับเข้า repo ได้
@@ -27,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      NEWS_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *' }}
+      NEWS_ONLY: ${{ (github.event_name == 'schedule' && github.event.schedule == '*/10 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'live') }}
     steps:
       - uses: actions/checkout@v6
         with:
