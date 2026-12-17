@@ -125,7 +125,7 @@ h2+.cols2,h2+.menubar,h2+.cols,h2+.artgrid,h2+.newsgrid{margin-top:20px}
 .card>h2,.card>h3{margin-top:0}
 .card h2{font-size:var(--fs-h3);margin-bottom:4px}
 .cols2{display:grid;gap:24px}
-@media(min-width:900px){.cols2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+@media(min-width:960px){.cols2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 .note{color:var(--mute);font-size:var(--fs-xs);margin:12px 0 0}
 .note a{color:var(--p);text-underline-offset:3px}
 
@@ -224,20 +224,20 @@ ol.archive .chg{display:block;font-size:var(--fs-sm);margin-top:2px}
 .menubar a[aria-current]{background:var(--p);color:var(--on-p);border-color:var(--p)}
 .menubar.sticky{position:sticky;top:65px;z-index:5;background:var(--bg);padding:8px 0}
 .menubar{flex-wrap:wrap;overflow:visible}
-@media(min-width:760px){.menubar{gap:6px}.menubar a{padding:6px 13px;font-size:var(--fs-sm);min-height:40px}}
+@media(min-width:601px){.menubar{gap:6px}.menubar a{padding:6px 13px;font-size:var(--fs-sm);min-height:40px}}
 .menubar .cs{display:none}
-@media(max-width:759px){.menubar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menubar a{justify-content:center;text-align:center;padding:6px 10px;font-size:var(--fs-sm);min-height:42px;overflow:hidden;text-overflow:ellipsis}.menubar .cl{display:none}.menubar .cs{display:inline}.menubar a.call{grid-column:1/-1}.menubar.sticky{position:static;padding:0}} /* มือถือ: ปุ่มหมวด 2 คอลัมน์เท่ากัน ใช้ชื่อสั้น */
+@media(max-width:600px){.menubar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menubar a{justify-content:center;text-align:center;padding:6px 10px;font-size:var(--fs-sm);min-height:42px;overflow:hidden;text-overflow:ellipsis}.menubar .cl{display:none}.menubar .cs{display:inline}.menubar a.call{grid-column:1/-1}.menubar.sticky{position:static;padding:0}} /* มือถือ: ปุ่มหมวด 2 คอลัมน์เท่ากัน ใช้ชื่อสั้น */
 .num{font:600 var(--fs-num-xs)/1 var(--mono);background:var(--soft);color:var(--fg);padding:5px 7px;border-radius:999px;flex:none}
 .newsgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media(min-width:640px){.newsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:980px){.newsgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:601px){.newsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:960px){.newsgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* หน้าแรก: กล่องข่าวล่าสุดรวมทุกหมวด (ข่าวเด่น + การ์ดเล็ก 2 + รายการ) */
 .newslatest{background:var(--card);border:1px solid var(--rule);border-radius:var(--r16);padding:0 24px 22px;min-width:0;box-shadow:var(--shadow)}
 .newslatest h3{margin:0 -24px;padding:14px 24px;font-size:var(--fs-h3);font-weight:600;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule);background:var(--low);border-radius:var(--r16) var(--r16) 0 0}
 .newslatest h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--r);flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--r) 18%,transparent)}
 .newslatest h3 small{margin-left:auto;font-size:var(--fs-xs);font-weight:500;color:var(--mute)}
 .nl-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 32px;padding-top:20px}
-@media(min-width:900px){.nl-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nlead .nhero{aspect-ratio:2/1}}
+@media(min-width:960px){.nl-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nlead .nhero{aspect-ratio:2/1}}
 .nl-main{display:flex;flex-direction:column;gap:20px}
 .nhero{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--r12);object-fit:cover;background:var(--soft)}
 .nfb{position:relative;overflow:hidden;background-size:cover;background-position:center;display:grid;place-items:center}
@@ -261,8 +261,8 @@ ol.latest li:last-child{padding-bottom:0}
 ol.latest li:last-child{border-bottom:0}
 ol.latest .nthumb{width:92px;height:92px;border-radius:var(--r12)}
 ol.latest .nt{font-size:var(--fs-lg)}
-@media(max-width:899px){ol.latest{border-top:1px solid color-mix(in srgb,var(--rule) 55%,transparent);margin-top:12px}ol.latest li:first-child{padding-top:16px}}
-@media(max-width:639px){.newslatest{padding:0 16px 14px}.newslatest h3{margin:0 -16px;padding:13px 16px}.nl-body{padding-top:16px}
+@media(max-width:959px){ol.latest{border-top:1px solid color-mix(in srgb,var(--rule) 55%,transparent);margin-top:12px}ol.latest li:first-child{padding-top:16px}}
+@media(max-width:600px){.newslatest{padding:0 16px 14px}.newslatest h3{margin:0 -16px;padding:13px 16px}.nl-body{padding-top:16px}
 .nlead .nt{font-size:var(--fs-lg)}.ncards{gap:12px}.ncard .nt{font-size:var(--fs-sm)}
 ol.latest li{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0}ol.latest li:first-child{padding-top:12px}ol.latest .nthumb{width:64px;height:64px;border-radius:var(--r12)}ol.latest .nt{font-size:var(--fs-body)}}
 .newscat{background:var(--card);border:1px solid var(--rule);border-radius:var(--r12);padding:0 18px 4px;min-width:0;display:flex;flex-direction:column;transition:box-shadow var(--ease)}
@@ -313,14 +313,14 @@ button{background:var(--p);color:var(--on-p);border:0;padding:8px 16px;font:inhe
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
 @media print{#totop,header.site nav,.tbtn,.menu-btn{display:none}}
 @media(max-width:600px){.wrap{padding:0 max(16px,env(safe-area-inset-left,0px))}table{font-size:var(--fs-sm)}th,td{padding:10px 10px}.pulse{padding:20px}.hero .wrap{padding-top:16px;padding-bottom:24px;gap:12px}.movers{gap:12px}.mv{padding:14px}.mv li{grid-template-columns:minmax(0,1fr)}.mv li span:nth-child(3){grid-row:auto;grid-column:auto;font-size:var(--fs-xs)}.card,.sumtxt,.sumstat{padding:18px}section{padding-top:40px}}
-@media(max-width:380px){.movers{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.movers{grid-template-columns:minmax(0,1fr)}}
 /* หน้ารวมข่าว */
 .calm h2{font-size:var(--fs-h3)}
 /* บทความ */
 .artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px}
 #articles .artgrid{grid-template-columns:minmax(0,1fr)}
-@media(min-width:640px){#articles .artgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:900px){#articles .artgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:601px){#articles .artgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:960px){#articles .artgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .artcard .ph{display:block;aspect-ratio:1200/630;background:linear-gradient(135deg,var(--pc),var(--p));position:relative;padding:0}
 .artcard .ph::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3FAEF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M5 15l4-5 4 3 6-7'/%3E%3C/svg%3E") center/56px no-repeat}
 .artcard{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r16);overflow:hidden;text-decoration:none;box-shadow:var(--shadow);transition:box-shadow var(--ease),transform var(--ease)}
@@ -372,7 +372,7 @@ table.top .vbar{height:3px}
 html.sopen{overflow:hidden}
 .sdlg{position:fixed;inset:0;z-index:50;background:rgba(10,20,18,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding:72px 16px 16px}
 .sdlg[hidden]{display:none}
-.sbox{width:100%;max-width:640px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r16);box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden}
+.sbox{width:100%;max-width:640px;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r16);box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden}
 .sform{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--rule)}
 .sform svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
 .sform input{border:0;min-height:48px;padding:8px 4px;font-size:var(--fs-lg);background:transparent;box-shadow:none}
@@ -392,7 +392,7 @@ html.sopen{overflow:hidden}
 .spage{max-width:640px}
 .spage .sform{border:1px solid var(--rule);border-radius:var(--r12);background:var(--card)}
 @media(max-width:600px){.sdlg{padding:0}.sbox{max-width:none;max-height:none;height:100%;border-radius:0;border:0}}
-@media(max-width:400px){header.site .menu-btn{font-size:0;gap:0;padding:0 13px}}
+@media(max-width:600px){header.site .menu-btn{font-size:0;gap:0;padding:0 13px}}
 /* แถบเมนูล่าง (มือถือ) */
 .tabbar{display:none}
 @media(max-width:860px){
@@ -426,7 +426,7 @@ header.site .wrap{position:relative;min-height:56px;gap:8px}
 .menu-btn{display:flex;order:3;margin-left:0}
 .tbtn{order:2;margin-left:auto}
 .tbtn#theme{margin-left:0}
-nav.main{display:none;position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;background:var(--card);border-bottom:1px solid var(--rule);padding:6px max(16px,env(safe-area-inset-left,0px)) 12px;box-shadow:var(--shadow-h);max-height:calc(100vh - 70px);overflow-y:auto}
+nav.main{display:none;position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;gap:0;background:var(--card);border-bottom:1px solid var(--rule);padding:6px max(16px,env(safe-area-inset-left,0px)) 12px;box-shadow:var(--shadow-h);max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto}
 header.site.open nav.main{display:flex}
 nav.main a{padding:14px 8px;font-size:var(--fs-lg);color:var(--fg);border-bottom:1px solid color-mix(in srgb,var(--rule) 55%,transparent);border-radius:0}
 nav.main a:last-child{border-bottom:0}
@@ -451,11 +451,11 @@ nav.main a{color:#fff;border-bottom-color:rgba(255,255,255,.1)}
 footer{margin-top:var(--sp-16);padding:var(--sp-12) 0 var(--sp-10);background:linear-gradient(180deg,var(--ft) 0%,var(--ft2) 100%);color:#B9D4CF;border-top:0;font-size:var(--fs-sm);position:relative}
 footer::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#0F766E,#A3FAEF 50%,#FFB68E)}
 .fwrap{display:grid;gap:32px;padding-bottom:28px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.1)}
-@media(min-width:900px){.fwrap{grid-template-columns:minmax(0,1.1fr) minmax(0,3fr)}}
+@media(min-width:960px){.fwrap{grid-template-columns:minmax(0,1.1fr) minmax(0,3fr)}}
 .fbrand .logo{font-size:var(--fs-h3)}
 .fbrand p{margin:14px 0 0;max-width:36ch;line-height:1.7;color:#B9D4CF}
 footer .footnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;margin:0;padding:0;border:0}
-@media(min-width:640px){footer .footnav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:601px){footer .footnav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .footnav .fh{margin:0 0 10px;color:#A3FAEF;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em}
 .footnav ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 footer .footnav a{color:#E6F4F1;text-decoration:none;font-size:var(--fs-sm);line-height:1.45}
@@ -487,7 +487,7 @@ footer .fmeta a{color:#A3FAEF}
 .heat.hm{display:none;aspect-ratio:1/1}
 .hlegend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:var(--fs-num-xs);color:var(--mute)}
 .hlegend i{width:70px;height:8px;border-radius:4px}.hlegend i.d{background:linear-gradient(90deg,var(--heatd),var(--heat0))}.hlegend i.u{background:linear-gradient(90deg,var(--heat0),var(--heatu))}
-@media (max-width:860px){.heat.hd{display:none}.heat.hm{display:block}.ht.xl b{font-size:18px}.ht.xl span{font-size:13px}.ht.l b{font-size:14px}.ht.m b{font-size:11px}.ht.m span{font-size:10px}.ht.s b{font-size:min(9px,var(--fit,9px))}}
+@media(max-width:860px){.heat.hd{display:none}.heat.hm{display:block}.ht.xl b{font-size:18px}.ht.xl span{font-size:13px}.ht.l b{font-size:14px}.ht.m b{font-size:11px}.ht.m span{font-size:10px}.ht.s b{font-size:min(9px,var(--fit,9px))}}
 @media (prefers-reduced-motion:reduce){.mstat.open i,.fl-up,.fl-dn{animation:none}}
 /* ===== แนว A: Modern Fintech Dark (ปรับแบบสมดุล) =====
    ส่วนหัว + ฮีโร่ เป็นโทนกรมท่าอมเขียวเข้ม การ์ดกระจกฝ้า ตัวเลขใหญ่ ทั้งโหมดสว่างและมืด
@@ -615,6 +615,15 @@ table.top.sortable .val span{min-width:0;display:block}
 .sectors .note{margin-top:8px;font-size:var(--fs-xs)}
 /* มือถือ: หัวข่าวในรายการใช้ขนาดเนื้อหา (MASTER §7.3) */
 @media(max-width:600px){ol.archive a{font-size:var(--fs-body)}}
+/* โฟกัสไม่ถูก tabbar บัง, ตอบสนองการแตะ (UI UX Pro Max D3, D9) */
+@media(max-width:860px){html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+a,button,summary,input,select,label{touch-action:manipulation}
+.btn:active,.seeall:active,.pager a:active,.pages a:active,.menubar a:active,.tags a:active,.tbtn:active,.menu-btn:active,.ctabs button:active,#totop:active{filter:brightness(.92)}
+.artcard:active,.ht:active{filter:brightness(.95)}
+/* เมนูหลัก: หน้าปัจจุบัน */
+nav.main a[aria-current]{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+@media(max-width:860px){nav.main a[aria-current]{background:rgba(255,255,255,.08);box-shadow:inset 3px 0 0 #A3FAEF}}
+
 </style>
 </head>
 <body>
@@ -705,7 +714,7 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 <div class="cols2 calc">
 <form class="card" id="calc" autocomplete="off">
 <div class="fgrid">
-<div class="fld"><label for="c-sym">หุ้น (ไม่บังคับ)</label><input id="c-sym" list="c-symlist" placeholder="เช่น PTT" maxlength="12" spellcheck="false"><datalist id="c-symlist"></datalist></div>
+<div class="fld"><label for="c-sym">หุ้น (ไม่บังคับ)</label><input id="c-sym" aria-describedby="c-hint" list="c-symlist" placeholder="เช่น PTT" maxlength="12" spellcheck="false"><datalist id="c-symlist"></datalist></div>
 <div class="fld"><label for="c-qty">จำนวนหุ้น</label><input id="c-qty" type="number" inputmode="decimal" min="0" step="any" value="100"></div>
 <div class="fld"><label for="c-buy">ราคาซื้อ (บาท/หุ้น)</label><input id="c-buy" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
 <div class="fld"><label for="c-sell">ราคาขาย/ราคาปัจจุบัน (บาท/หุ้น)</label><input id="c-sell" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></div>
@@ -941,6 +950,7 @@ q.addEventListener("input",run);
 q.addEventListener("keydown",function(e){if(e.key==="Enter"){var a=res.querySelector("a");if(a)a.click()}});
 document.addEventListener("keydown",function(e){
 if(e.key==="Escape"&&!dlg.hidden)close();
+if(e.key==="Tab"&&!dlg.hidden){var f=[].filter.call(dlg.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])'),function(x){return x.offsetParent!==null});if(f.length){var a0=f[0],z=f[f.length-1],c=document.activeElement;if(!dlg.contains(c)){e.preventDefault();a0.focus()}else if(e.shiftKey&&c===a0){e.preventDefault();z.focus()}else if(!e.shiftKey&&c===z){e.preventDefault();a0.focus()}}}
 var t=e.target.tagName;if(e.key==="/"&&dlg.hidden&&t!=="INPUT"&&t!=="TEXTAREA"&&t!=="SELECT"){e.preventDefault();open()}});
 var p=new URLSearchParams(location.search).get("q");if(p!==null&&/\/search\/?$/.test(location.pathname))open(p);
 })();
@@ -958,6 +968,9 @@ var p=location.pathname,t="home";
 if(/\/articles\//.test(p))t="articles";else if(/calculator\//.test(p))t="calc";else if(/\/summary\//.test(p))t="summary";
 else if(/%E0%B8%82%E0%B9%88%E0%B8%B2%E0%B8%A7|ข่าวหุ้นไทย/.test(p))t="news";
 var a=document.querySelector('.tabbar [data-tab="'+t+'"]');if(a)a.setAttribute("aria-current","page");
+/* เมนูหลัก: บอกหน้าปัจจุบัน (ลิงก์ที่ path ตรงหรือเป็นต้นทางยาวที่สุด ไม่นับหน้าแรกและลิงก์ #) */
+var best=null,bl=0;document.querySelectorAll("nav.main a").forEach(function(x){var u=new URL(x.href,location.href);if(u.hash||u.pathname===new URL(document.querySelector(".logo").href,location.href).pathname)return;var pp=decodeURI(u.pathname),cp=decodeURI(p);if(cp.indexOf(pp)===0&&pp.length>bl){best=x;bl=pp.length}});if(!best){var hh={news:"#news",summary:"#summary"}[t];if(hh)best=document.querySelector('nav.main a[href$="'+hh+'"]')}
+if(best)best.setAttribute("aria-current","page");
 })();
 </script>
 <script>
@@ -1030,7 +1043,12 @@ setTimeout(poll,4000);
 window.setRange=function(r){var c=document.querySelector("#lv-chart .chart");if(!c)return;
  var ok=c.querySelector('.cpanel[data-r="'+r+'"]');if(!ok)return;window.curRange=r;
  c.querySelectorAll(".cpanel").forEach(function(p){p.hidden=p.getAttribute("data-r")!==r});
- c.querySelectorAll(".ctabs button").forEach(function(b){b.setAttribute("aria-selected",b.getAttribute("data-r")===r?"true":"false")})};
+ c.querySelectorAll(".ctabs button").forEach(function(b){var on=b.getAttribute("data-r")===r;b.setAttribute("aria-selected",on?"true":"false");b.tabIndex=on?0:-1})};
+/* แท็บ: ลูกศรซ้าย/ขวา, Home, End (WAI-ARIA Tabs) */
+document.addEventListener("keydown",function(e){var b=e.target.closest&&e.target.closest(".ctabs button");if(!b)return;
+ var all=[].slice.call(b.parentNode.querySelectorAll("button")),i=all.indexOf(b),n=-1;
+ if(e.key==="ArrowRight")n=(i+1)%all.length;else if(e.key==="ArrowLeft")n=(i-1+all.length)%all.length;else if(e.key==="Home")n=0;else if(e.key==="End")n=all.length-1;
+ if(n<0)return;e.preventDefault();window.setRange(all[n].getAttribute("data-r"));all[n].focus()});
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".ctabs button");if(b)window.setRange(b.getAttribute("data-r"))});
 })();
 </script>

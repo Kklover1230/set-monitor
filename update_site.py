@@ -2023,7 +2023,8 @@ def render_chart(idx: dict | None) -> str:
     if not panels:
         return ""
     first = next(k for k, _ in RANGES if k in panels)
-    tabs = "".join(f'<button type="button" role="tab" data-r="{k}" aria-selected="{"true" if k == first else "false"}">{n}</button>'
+    tabs = "".join(f'<button type="button" role="tab" data-r="{k}" aria-selected="{"true" if k == first else "false"}" '
+                   f'tabindex="{0 if k == first else -1}">{n}</button>'
                    for k, n in RANGES if k in panels)
     body = "".join(chart_panel(k, *panels[k], hidden=(k != first)) for k, _ in RANGES if k in panels)
     return (f'<div class="chart"><div class="ctabs" role="tablist" aria-label="ช่วงเวลาของกราฟ">{tabs}</div>{body}</div>')

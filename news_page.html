@@ -116,6 +116,7 @@ q.addEventListener("input",run);
 q.addEventListener("keydown",function(e){if(e.key==="Enter"){var a=res.querySelector("a");if(a)a.click()}});
 document.addEventListener("keydown",function(e){
 if(e.key==="Escape"&&!dlg.hidden)close();
+if(e.key==="Tab"&&!dlg.hidden){var f=[].filter.call(dlg.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])'),function(x){return x.offsetParent!==null});if(f.length){var a0=f[0],z=f[f.length-1],c=document.activeElement;if(!dlg.contains(c)){e.preventDefault();a0.focus()}else if(e.shiftKey&&c===a0){e.preventDefault();z.focus()}else if(!e.shiftKey&&c===z){e.preventDefault();a0.focus()}}}
 var t=e.target.tagName;if(e.key==="/"&&dlg.hidden&&t!=="INPUT"&&t!=="TEXTAREA"&&t!=="SELECT"){e.preventDefault();open()}});
 var p=new URLSearchParams(location.search).get("q");if(p!==null&&/\/search\/?$/.test(location.pathname))open(p);
 })();
@@ -133,6 +134,9 @@ var p=location.pathname,t="home";
 if(/\/articles\//.test(p))t="articles";else if(/calculator\//.test(p))t="calc";else if(/\/summary\//.test(p))t="summary";
 else if(/%E0%B8%82%E0%B9%88%E0%B8%B2%E0%B8%A7|ข่าวหุ้นไทย/.test(p))t="news";
 var a=document.querySelector('.tabbar [data-tab="'+t+'"]');if(a)a.setAttribute("aria-current","page");
+/* เมนูหลัก: บอกหน้าปัจจุบัน (ลิงก์ที่ path ตรงหรือเป็นต้นทางยาวที่สุด ไม่นับหน้าแรกและลิงก์ #) */
+var best=null,bl=0;document.querySelectorAll("nav.main a").forEach(function(x){var u=new URL(x.href,location.href);if(u.hash||u.pathname===new URL(document.querySelector(".logo").href,location.href).pathname)return;var pp=decodeURI(u.pathname),cp=decodeURI(p);if(cp.indexOf(pp)===0&&pp.length>bl){best=x;bl=pp.length}});if(!best){var hh={news:"#news",summary:"#summary"}[t];if(hh)best=document.querySelector('nav.main a[href$="'+hh+'"]')}
+if(best)best.setAttribute("aria-current","page");
 })();
 </script>
 <script>
