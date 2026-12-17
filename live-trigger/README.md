@@ -17,8 +17,10 @@ Worker นี้ใช้ Cron Trigger ของ Cloudflare (ตรงเวล�
 3. Worker → Settings → Variables and Secrets → Add
    - `GITHUB_TOKEN` ชนิด **Secret** = token จากข้อ 1
    - (ถ้าชื่อ repo ไม่ใช่ `Kklover1230/set-monitor`) `GITHUB_REPO` = `ชื่อผู้ใช้/ชื่อrepo`
-4. Worker → Settings → Trigger Events → Add → **Cron Triggers** → ใส่ `*/5 3-9 * * mon-fri` → Add
-   (เวลาเป็น UTC ตรงกับ 10:00–16:55 น. เวลาไทย)
+4. Worker → Settings → Trigger Events → Add → **Cron Triggers** เพิ่มทีละบรรทัด (เวลาเป็น UTC)
+   - `*/5 3-9 * * mon-fri`  ทุก 5 นาที 10:00–16:55 น. เวลาไทย (รอบ live)
+   - `30 10 * * mon-fri`  17:30 น. รอบเต็ม: สรุปตลาดจากราคาปิด และบอทเขียนบทความ AI (ต้องพิมพ์ตรงทุกตัวอักษร Worker ใช้ข้อความนี้แยกรอบเต็ม)
+   - `0 11 * * mon-fri`  18:00 น. สร้างเว็บใหม่ให้บทความที่ตั้งเวลาไว้ขึ้นเว็บ
 5. ทดสอบ: ในหน้า Cron Triggers กด **Trigger scheduled event** (หรือรอรอบถัดไป)
    แล้วดูที่ GitHub → Actions ต้องเห็นรอบ `update-site` ชนิด `workflow_dispatch` ขึ้นมาใหม่
 

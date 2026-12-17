@@ -1,6 +1,7 @@
 // ตัวเรียกอัปเดตราคาระหว่างตลาดเปิด (Cloudflare Worker + Cron Trigger)
 // GitHub ไม่รันตารางเวลา "ทุก 10 นาที" ตรงเวลา (จริง ๆ ห่างกัน 40–90 นาที) หน้าเว็บจึงไม่อัปเดตระหว่างวัน
-// Worker นี้สั่งรัน workflow update-site แบบ mode=live ทุก 5 นาที ช่วง 10:00–16:59 น. เวลาไทย จันทร์–ศุกร์
+// Worker นี้สั่งรัน workflow update-site แบบ mode=live ทุก 5 นาที ช่วงตลาดเปิด จันทร์–ศุกร์
+// และหลังตลาดปิด: 17:30 น. รอบเต็ม (สรุปตลาด + บทความ AI) และ 18:00 น. สร้างเว็บใหม่ให้บทความที่ตั้งเวลาไว้ขึ้นเว็บ
 //
 // ตัวแปรที่ต้องตั้งใน Worker:
 //   GITHUB_TOKEN (Secret)  Fine-grained token เฉพาะ repo set-monitor สิทธิ์ Actions: Read and write
@@ -19,7 +20,10 @@ async function isHoliday(repo, ymd) {
   }
 }
 
-async function dispatch(env) {
+// Cron ของรอบเต็ม (ต้องตรงกับที่ตั้งใน Trigger Events ทุกตัวอักษร) cron อื่นทั้งหมดเป็นรอบ live
+const FULL_CRON = "30 10 * * mon-fri"; // 17:30 น. เวลาไทย
+
+async function dispatch(env, mode) {
   const repo = env.GITHUB_REPO || "Kklover1230/set-monitor";
   const wf = env.WORKFLOW || "update.yml";
   const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
@@ -30,7 +34,7 @@ async function dispatch(env) {
       "User-Agent": "set-monitor-live-trigger",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ ref: "main", inputs: { mode: "live" } }),
+    body: JSON.stringify({ ref: "main", inputs: { mode } }),
   });
   return { status: r.status, body: r.status === 204 ? "" : await r.text() };
 }
@@ -43,8 +47,9 @@ export default {
       console.log("วันหยุดตลาด ไม่สั่งรัน", ymd);
       return;
     }
-    const res = await dispatch(env);
-    console.log("dispatch", res.status, res.body);
+    const mode = (event.cron || "").trim() === FULL_CRON ? "full" : "live";
+    const res = await dispatch(env, mode);
+    console.log("dispatch", mode, event.cron, res.status, res.body);
   },
   // เปิด URL ของ Worker เพื่อดูว่ายังทำงานอยู่ (ไม่สั่งรัน workflow)
   async fetch() {
