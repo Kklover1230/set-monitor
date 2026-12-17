@@ -1880,8 +1880,10 @@ def render_heat(rows: list[dict], note: str) -> str:
             # กล่องเล็ก: ย่อชื่อหุ้นให้พอดีกับกล่องจริง (หน่วย cqw = % ของความกว้างแผนภาพ) แทนการซ่อนชื่อ
             fit = ""
             if size in ("s", "xs"):
-                fs = min(w / cw * 100 * 0.88 / (max(len(r["symbol"]), 2) * 0.66), h / cw * 100 * 0.6)
-                fit = f"--fit:{fs:.2f}cqw;"
+                pl = len(f'{sign(r["pct"])}{abs(r["pct"]):.2f}%')
+                fs = min(w / cw * 100 * 0.88 / (max(len(r["symbol"]), 2) * 0.66), h / cw * 100 * 0.4)
+                fp = min(w / cw * 100 * 0.9 / (pl * 0.62), fs * 0.9)
+                fit = f"--fit:{fs:.2f}cqw;--fitp:{fp:.2f}cqw;"
             tiles.append(
                 f'<a class="ht {size}" href="stock-return-calculator/?sym={esc(r["symbol"])}" '
                 f'style="left:{x / cw * 100:.3f}%;top:{y / ch * 100:.3f}%;width:{w / cw * 100:.3f}%;height:{h / ch * 100:.3f}%;'
