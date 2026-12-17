@@ -471,16 +471,16 @@ footer .fmeta a{color:#A3FAEF}
 :root[data-theme="dark"]{--heat0:#3A4442;--heatu:#059669;--heatd:#DC2626}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--heat0:#3A4442;--heatu:#059669;--heatd:#DC2626}}
 #heatmap{margin-top:24px}
-.heat{position:relative;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:var(--soft)}
+.heat{position:relative;container-type:inline-size;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:var(--soft)}
 .ht{position:absolute;box-sizing:border-box;border:1.5px solid var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-decoration:none;overflow:hidden;line-height:1.15;text-align:center;transition:filter var(--ease)}
 .ht:hover,.ht:focus-visible{filter:brightness(1.15);z-index:1;outline:2px solid var(--fg);outline-offset:-2px}
 .ht b{font-size:13px;font-weight:600;letter-spacing:.01em}.ht span{font-size:11px;opacity:.92}
 .ht.xl b{font-size:22px}.ht.xl span{font-size:15px}.ht.l b{font-size:16px}.ht.l span{font-size:12px}
-.ht.s b{font-size:10px}.ht.s span,.ht.xs b,.ht.xs span{display:none}
+.ht.s b{font-size:min(10px,var(--fit,10px))}.ht.xs{padding:0}.ht.xs b{font-size:clamp(6px,var(--fit,8px),9px);letter-spacing:0}.ht.s span,.ht.xs span{display:none}
 .heat.hm{display:none;aspect-ratio:1/1}
 .hlegend{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--mute)}
 .hlegend i{width:70px;height:8px;border-radius:4px}.hlegend i.d{background:linear-gradient(90deg,var(--heatd),var(--heat0))}.hlegend i.u{background:linear-gradient(90deg,var(--heat0),var(--heatu))}
-@media (max-width:860px){.heat.hd{display:none}.heat.hm{display:block}.ht.xl b{font-size:18px}.ht.xl span{font-size:13px}.ht.l b{font-size:14px}.ht.m b{font-size:11px}.ht.m span{font-size:10px}.ht.s b{font-size:9px}}
+@media (max-width:860px){.heat.hd{display:none}.heat.hm{display:block}.ht.xl b{font-size:18px}.ht.xl span{font-size:13px}.ht.l b{font-size:14px}.ht.m b{font-size:11px}.ht.m span{font-size:10px}.ht.s b{font-size:min(9px,var(--fit,9px))}}
 @media (prefers-reduced-motion:reduce){.mstat.open i,.fl-up,.fl-dn{animation:none}}
 /* ===== แนว A: Modern Fintech Dark (ปรับแบบสมดุล) =====
    ส่วนหัว + ฮีโร่ เป็นโทนกรมท่าอมเขียวเข้ม การ์ดกระจกฝ้า ตัวเลขใหญ่ ทั้งโหมดสว่างและมืด

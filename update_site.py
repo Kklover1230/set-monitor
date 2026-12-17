@@ -1877,10 +1877,15 @@ def render_heat(rows: list[dict], note: str) -> str:
             wp, hp = w * px, h * px
             size = ("xl" if wp >= 150 and hp >= 90 else "l" if wp >= 90 and hp >= 56 else
                     "m" if wp >= 58 and hp >= 40 else "s" if wp >= 36 and hp >= 20 else "xs")
+            # กล่องเล็ก: ย่อชื่อหุ้นให้พอดีกับกล่องจริง (หน่วย cqw = % ของความกว้างแผนภาพ) แทนการซ่อนชื่อ
+            fit = ""
+            if size in ("s", "xs"):
+                fs = min(w / cw * 100 * 0.88 / (max(len(r["symbol"]), 2) * 0.66), h / cw * 100 * 0.6)
+                fit = f"--fit:{fs:.2f}cqw;"
             tiles.append(
                 f'<a class="ht {size}" href="stock-return-calculator/?sym={esc(r["symbol"])}" '
                 f'style="left:{x / cw * 100:.3f}%;top:{y / ch * 100:.3f}%;width:{w / cw * 100:.3f}%;height:{h / ch * 100:.3f}%;'
-                f'background:{heat_color(r["pct"])}" '
+                f'{fit}background:{heat_color(r["pct"])}" '
                 f'title="{esc(r["symbol"])} {r["close"]:,.2f} บาท ({sign(r["pct"])}{abs(r["pct"]):.2f}%) มูลค่า {r["value"]:,.0f} ล้านบาท">'
                 f'<b>{esc(r["symbol"])}</b><span class="mono">{sign(r["pct"])}{abs(r["pct"]):.2f}%</span></a>')
         return f'<div class="heat {cls}">{"".join(tiles)}</div>'
