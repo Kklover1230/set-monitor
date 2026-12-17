@@ -234,8 +234,8 @@
 
 ### 6.2 เลย์เอาต์
 - ความกว้างสูงสุด `1200px`, ขอบซ้ายขวา 24px (≥16px บนจอ ≤360px) + `safe-area-inset`
-- Breakpoints (คงค่าเดิมที่ใช้อยู่ แต่รวมเหลือ 4): `600`, `860`, `960`, `1200`
-  - ค่า 640, 759/760, 899/900, 980 ให้ย้ายไปจุดใกล้สุด
+- Breakpoints (รวมเหลือ 4 ค่าแล้ว): `360` มือถือเล็ก · `600` มือถือ · `860` แท็บเล็ต/เมนูล่าง · `960` เดสก์ท็อป (ใช้ `max-width:N` คู่กับ `min-width:N+1`)
+  - ค่าเดิม 380/400/639/640/759/760/899/900/980 ย้ายเข้าจุดเหล่านี้แล้ว
 - Header sticky 64px (มือถือ 56px), `scroll-padding-top: 76px` คงเดิม
 - มือถือ ≤860px มี tabbar ล่าง 64px + safe area ต้องเว้น `padding-bottom` ให้ทุกหน้า
 
@@ -390,3 +390,46 @@ Focus: `outline: 2px solid var(--primary); outline-offset: 2px` ทุกอง�
 6. นำ token ชุดเดียวกันไปใช้ใน `news_page.html`, `article_page.html` และ HTML ที่ `update_site.py` สร้าง
 
 ไฟล์เฉพาะหน้า (สร้างเมื่อจำเป็น): `design-system/pages/home.md`, `pages/news.md`, `pages/article.md`, `pages/calculators.md`
+
+---
+
+## 13. ผลตรวจซ้ำด้วย UI UX Pro Max (skill จริง)
+
+- เครื่องมือ: `nextlevelbuilder/ui-ux-pro-max-skill` v2.15.0 (commit `b8120d2`, 17 ธ.ค. 2026) ติดตั้งเฉพาะในเซสชันตรวจ สคริปต์ใช้แค่ Python standard library ค้นจาก CSV ในเครื่อง ไม่เรียกเครือข่าย และไม่ได้ใช้ `--persist` (ไฟล์นี้ไม่ถูกเขียนทับ)
+- สิ่งที่ตรวจ: หน้าที่สร้างจาก `design-system/update.zip` (หลังใช้ MASTER แล้ว) เทียบกับ `references/quick-reference.md` (141 กฎ) + ค้น `--domain product / ux / chart` + `--design-system`
+
+### 13.1 สิ่งที่ skill เห็นตรงกับ MASTER
+- ประเภทผลิตภัณฑ์ที่ skill จับได้คือ **Financial Dashboard** แนะนำ Dark Mode + Data-Dense ตรงกับฮีโร่โทนมืดและตารางตัวเลขของเรา
+- ฟอนต์ที่ skill แนะนำคือ **IBM Plex Sans** ตระกูลเดียวกับที่เว็บใช้อยู่
+- ผ่านแล้ว: คอนทราสต์ 4.5:1, focus ring, skip link, ลำดับหัวข้อ h1→h2→h3 ไม่ข้าม, เป้าแตะ 44px, `prefers-reduced-motion`, ตัวเลข tabular, `aria-sort` ในตาราง, กราฟมี `role="img"` + `aria-label`, ขึ้น/ลงไม่พึ่งสีอย่างเดียว, Heatmap มีลิงก์ตาราง, รูปมีขนาดกำหนดไว้และ lazy load, สถานะตลาดเป็น `role="status"`
+
+### 13.2 คำแนะนำของ skill ที่ไม่นำมาใช้ (ขัดกับเอกลักษณ์แบรนด์)
+| skill แนะนำ | เหตุผลที่ไม่ใช้ |
+|---|---|
+| Pattern "Enterprise Gateway" (ปุ่ม Contact Sales, โลโก้ลูกค้า) | ไม่ตรงกับเว็บข้อมูลตลาดฟรี ผลค้นหลงหมวด (skill เองระบุให้ตรวจความเหมาะสมก่อนใช้) |
+| พาเลต navy `#0F172A` + เขียว `#22C55E`, ฟอนต์ Fira Code/Fira Sans | เปลี่ยนเอกลักษณ์ ใช้เทียล + Plex Thai ต่อ (Fira ไม่มีอักษรไทย) |
+| "Light mode not recommended" | ผู้ใช้ไทยดูช่วงกลางวันบนมือถือ เนื้อหาสว่างอ่านง่ายกว่า คงฮีโร่มืด + เนื้อหาสว่าง และมีธีมมืดให้เลือก |
+| กราฟแท่งเทียน (Candlestick) | ข้อมูลที่ดึงได้เป็นราคาปิด/ระหว่างวัน กราฟเส้นเหมาะกว่าและเข้าถึงได้ง่ายกว่า |
+
+### 13.3 สิ่งที่ skill พบเพิ่ม
+
+**สถานะ:** แก้ครบแล้วทุกข้อ ยกเว้น D6 ที่คงไว้ตามที่เจ้าของเว็บกำหนด (ชุด `design-system/update.zip` รอบที่ 2)
+
+| # | กฎของ skill | ที่พบ | ระดับ | วิธีแก้ที่เสนอ |
+|---|---|---|---|---|
+| D1 | `dialog-focus` (Modal Dialog Focus, High) | กล่องค้นหาเป็น `aria-modal` แต่กด Tab แล้วโฟกัสหลุดไปหลังกล่องได้ | สูง | วน Tab/Shift+Tab ให้อยู่ในกล่อง (Escape และคืนโฟกัสมีแล้ว) |
+| D2 | `keyboard-nav` | แท็บช่วงเวลากราฟใช้ `role="tab"` แต่ไม่รองรับลูกศรซ้าย/ขวา และทุกแท็บอยู่ในลำดับ Tab | สูง | roving tabindex + ArrowLeft/Right/Home/End ตามแบบ WAI-ARIA Tabs |
+| D3 | `focus-not-obscured` (WCAG 2.2) | มือถือมี tabbar ลอยด้านล่าง 64px แต่ไม่มี `scroll-padding-bottom` โฟกัสที่อยู่ล่างจออาจถูกบัง | สูง | `html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}` เฉพาะ ≤860px |
+| D4 | `viewport-units` | เมนูมือถือและกล่องค้นหาใช้ `100vh` (บน iOS สูงเกินจอเมื่อแถบที่อยู่เว็บแสดง) | กลาง | ใช้ `100dvh` โดยคง `100vh` เป็นค่าสำรอง |
+| D5 | `breakpoint-consistency` | ยังมี breakpoint 13 ค่า (360–980) MASTER §6.2 ตั้งเป้า 4 ค่า แต่รอบนี้ยังไม่ได้รวม | กลาง | รวมเป็น 600 / 860 / 960 / 1200 ในรอบถัดไป ต้องตรวจภาพทุกขนาดหลังรวม |
+| D6 | `touch-target-chart` | ช่องเล็กใน Heatmap บนมือถือเป็นลิงก์ที่เล็กกว่า 44px | กลาง | **คงไว้** ตามที่เจ้าของเว็บกำหนด (§7.2) ทางเลือกคือลิงก์ "ดูข้อมูลเดียวกันแบบตาราง" ใต้ Heatmap และหน้าเครื่องคิดเลขรับชื่อหุ้นได้ |
+| D7 | `error-placement` | ข้อความเตือนของเครื่องคิดเลข (`#c-hint`) ไม่ได้ผูกกับช่องกรอกด้วย `aria-describedby` | กลาง | ผูก `aria-describedby` และใส่ `aria-invalid` เมื่อค่าผิด |
+| D8 | `nav-state-active` | เมนูหลักด้านบน (เดสก์ท็อป) ไม่บอกว่าอยู่หน้าไหน ทั้งหน้าข่าว บทความ เครื่องคิดเลข (tabbar มือถือมีแล้ว) | ต่ำ | ใส่ `aria-current="page"` + เส้นใต้/พื้นอ่อนในเมนูหลัก |
+| D9 | `press-feedback`, `tap-delay` | ปุ่มและการ์ดไม่มีสถานะ `:active` (ยกเว้นปุ่มหน้าแรกใน tabbar) และไม่มี `touch-action:manipulation` | ต่ำ | เพิ่ม `:active` (พื้นเข้มขึ้นเล็กน้อย) และ `touch-action:manipulation` ให้ปุ่ม/ลิงก์ |
+
+### 13.4 กฎที่เพิ่มเข้า MASTER จากการตรวจนี้
+- Dialog ทุกตัว: โฟกัสเข้าเมื่อเปิด, วน Tab อยู่ในกล่อง, Escape ปิด, คืนโฟกัสให้ปุ่มที่เปิด
+- `role="tablist"` ทุกชุด: ใช้ลูกศรสลับ และมีแท็บเดียวใน Tab order
+- องค์ประกอบลอย (header, tabbar) ต้องมี `scroll-padding` ฝั่งเดียวกันเท่าความสูงของมัน
+- ความสูงเต็มจอใช้ `dvh` และมี `vh` สำรอง
+- เมนูทุกชุดต้องบอกหน้าปัจจุบันด้วย `aria-current` และภาพ
