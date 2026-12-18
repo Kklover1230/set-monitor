@@ -1470,6 +1470,14 @@ def calc_block(home_html: str, mark: str) -> str:
     return blk.replace('<section id=', '<section style="padding-top:8px" id=', 1)
 
 
+def home_only(page: str) -> str:
+    """หน้าแรกแสดงเครื่องมือคำนวณแบบย่อ (<!--TOOLS-->) จึงตัดเครื่องคิดเลขตัวเต็ม (<!--CALC--> / <!--SAV-->) ออก
+    ตัวเต็มยังอยู่ใน page ที่ส่งให้ render_calc_page() สร้างหน้า /stock-return-calculator/ และ /savings-calculator/"""
+    for mark in ("CALC", "SAV"):
+        page = re.sub(rf"<!--{mark}-->.*?<!--/{mark}-->\n?", "", page, flags=re.S)
+    return page
+
+
 def render_calc_page(c: dict, home_html: str, news: list[dict], now: datetime, base: str) -> str:
     pre, path = "../", f'{c["slug"]}/'
     blk = calc_block(home_html, c["mark"])
@@ -2549,7 +2557,7 @@ def main() -> int:
         return 1
     out = ROOT / "site"
     out.mkdir(exist_ok=True)
-    (out / "index.html").write_text(page, encoding="utf-8")
+    (out / "index.html").write_text(home_only(page), encoding="utf-8")
     (out / "live.json").write_text(json.dumps(LIVE, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     urls = [(base, now.date())] if base else []
     cats = [c for c in news if c["items"]]
