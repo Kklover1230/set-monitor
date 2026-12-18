@@ -1884,6 +1884,9 @@ def render_spark(idx: dict | None) -> str:
 HEAT_N = 40
 
 
+MIN_TILE_PX = 34  # ด้านสั้นสุดของกล่อง heatmap (พิกเซล ที่ความกว้างอ้างอิงของ board)
+
+
 def squarify(values: list[float], x: float, y: float, w: float, h: float) -> list[tuple[float, float, float, float]]:
     """จัดกล่องแบบ squarified treemap คืนค่า (x, y, w, h) ตามลำดับของ values (เรียงจากมากไปน้อยแล้ว)"""
     out = []
@@ -1935,10 +1938,21 @@ def render_heat(rows: list[dict], note: str) -> str:
     if len(top) < 6:
         return ""
 
+    def layout(vals, cw, ch, px, min_px=MIN_TILE_PX):
+        # ขยายกล่องเล็กสุดให้กว้างและสูงอย่างน้อย min_px พิกเซล เพื่อให้กดได้ง่าย (Lighthouse touch target ≥ 24px)
+        # ชื่อและ % ของทุกกล่องยังแสดงครบ ขนาดกล่องยังเรียงตามมูลค่าซื้อขายเหมือนเดิม
+        # ถ้ามีกล่องแคบเกินไป ค่อย ๆ ลดความต่างของขนาด (ยกกำลัง k < 1) ลำดับใหญ่ไปเล็กยังเหมือนเดิม
+        rects = squarify(vals, 0, 0, cw, ch)
+        k = 1.0
+        while k > 0.05 and min(min(w, h) for _, _, w, h in rects) * px < min_px:
+            k -= 0.05
+            rects = squarify([x ** k for x in vals], 0, 0, cw, ch)
+        return rects
+
     def board(items, cw, ch, px, cls):
         # cw x ch คือสัดส่วนกล่อง, px คือความกว้างจริงโดยประมาณ (พิกเซลต่อ 1 หน่วย) ใช้เลือกขนาดตัวอักษร
         tiles = []
-        for r, (x, y, w, h) in zip(items, squarify([r["value"] for r in items], 0, 0, cw, ch)):
+        for r, (x, y, w, h) in zip(items, layout([r["value"] for r in items], cw, ch, px)):
             wp, hp = w * px, h * px
             size = ("xl" if wp >= 150 and hp >= 90 else "l" if wp >= 90 and hp >= 56 else
                     "m" if wp >= 58 and hp >= 40 else "s" if wp >= 36 and hp >= 20 else "xs")
