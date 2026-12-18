@@ -37,7 +37,7 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url({{ROOT}}fonts/plex-mono-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* ===== Design tokens: Modern Financial Editorial (design-system/MASTER.md §0) =====
    โหมดสว่างเป็นค่าหลักเสมอ โหมดมืดใช้เมื่อผู้ใช้กดสลับเองเท่านั้น */
-:root{--bg:#F6F8FA;--card:#FFFFFF;--low:#F6F8FA;--soft:#EEF1F5;--high:#E5E9EF;--fg:#202B3C;--ink:#202B3C;--mute:#697586;--outline:#8792A2;--rule:#E5E9EF;--line:#E5E9EF;
+:root{--bg:#F6F8FA;--card:#FFFFFF;--low:#F6F8FA;--soft:#EEF1F5;--high:#E5E9EF;--fg:#202B3C;--ink:#202B3C;--mute:#5F6B7C;--outline:#8792A2;--rule:#E5E9EF;--line:#E5E9EF;
 --p:#172B4D;--on-p:#FFFFFF;--pc:#22406F;--on-pc:#EDF0FF;--pm:#EDF0FF;--on-pm:#1D3052;--a:#8A5A00;--ac:#FFF4DE;--on-ac:#6B4400;
 --g:#16865B;--g-ink:#11744E;--gc:#E8F5EF;--on-gc:#005235;--r:#D9534F;--r-ink:#AC3231;--rc:#FFEDEB;--on-rc:#8B191D;
 --y:var(--a);--gd:var(--p);--tint:#F6F8FA;--hero:#F6F8FA;--shadow:none;--shadow-h:0 4px 14px rgba(23,43,77,.08);
@@ -460,8 +460,8 @@ footer :focus-visible{outline-color:#FFFFFF}
 @keyframes flup{0%{background:color-mix(in srgb,var(--g) 30%,transparent)}100%{background:transparent}}
 @keyframes fldn{0%{background:color-mix(in srgb,var(--r) 30%,transparent)}100%{background:transparent}}
 /* Heatmap: เขียว/แดงตามระบบสี เทากลางเมื่อไม่เปลี่ยน */
-:root{--heat0:#7A8596;--heatu:#16865B;--heatd:#D9534F}
-:root[data-theme="dark"]{--heat0:#3A475C;--heatu:#16865B;--heatd:#C9443F}
+:root{--heat0:#5B6677;--heatu:#16865B;--heatd:#BE3B37}
+:root[data-theme="dark"]{--heat0:#3A475C;--heatu:#14794F;--heatd:#B23632}
 #heatmap .card{padding:var(--sp-6)}
 .heat{position:relative;container-type:inline-size;aspect-ratio:2/1;border-radius:var(--r8);overflow:hidden;background:var(--soft);margin-top:12px}
 .ht{position:absolute;box-sizing:border-box;border:1px solid var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-decoration:none;overflow:hidden;line-height:1.15;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.22);transition:filter var(--ease)}
@@ -484,9 +484,10 @@ footer :focus-visible{outline-color:#FFFFFF}
 .pl .src{margin:4px 0 0;font-size:var(--fs-xs);color:var(--mute);max-width:70ch}.pl .src a{color:var(--p)}
 .pr{display:flex;flex-direction:column;min-width:0}
 .chart{display:flex;flex-direction:column;height:100%}
-.ctabs{display:inline-flex;gap:2px;align-self:flex-end;padding:3px;border-radius:var(--r8);background:var(--low);border:1px solid var(--rule);margin-bottom:12px;overflow-x:auto;max-width:100%;scrollbar-width:none}
-.ctabs button{flex:none;font:600 var(--fs-xs) var(--sans);color:var(--mute);background:none;border:0;border-radius:var(--r4);padding:6px 12px;min-height:32px;cursor:pointer;transition:background var(--ease),color var(--ease)}
-.ctabs button:hover{color:var(--p)}
+.ctabs{display:inline-flex;gap:2px;align-self:flex-end;padding:3px;border-radius:var(--r8);background:var(--card);border:1px solid var(--rule);margin-bottom:12px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.ctabs button{flex:none;font:600 var(--fs-xs) var(--sans);color:#3E4A5C;background:none;border:0;border-radius:var(--r4);padding:6px 12px;min-height:32px;cursor:pointer;transition:background var(--ease),color var(--ease)}
+.ctabs button:hover{color:var(--p);background:var(--pm)}
+:root[data-theme="dark"] .ctabs button{color:var(--fg)}
 .ctabs button[aria-selected="true"]{background:var(--p);color:var(--on-p)}
 .cpanel{margin:0;flex:1;display:flex;flex-direction:column}
 .cpanel[hidden]{display:none}
@@ -554,6 +555,26 @@ table.top.sortable .sub{display:block;font-size:var(--fs-num-xs);margin-top:3px;
 table.top.sortable .val span{min-width:0;display:block}
 .vb{display:block;width:100%;max-width:70px;margin:5px 0 0 auto;height:4px}
 }
+/* หน้าแรก: เครื่องมือคำนวณแบบย่อ 2 ตัวคู่กัน (ตัวเต็มอยู่ในหน้าเครื่องคิดเลขแยก) */
+.toolhead{padding-bottom:16px;margin-bottom:24px;border-bottom:1px solid var(--rule)}
+.toolhead .lede{margin:0;font-size:var(--fs-sm)}
+.toolgrid{display:grid;gap:var(--sp-6)}
+@media(min-width:960px){.toolgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tool{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);border-radius:var(--r16);padding:var(--sp-6)}
+.tool h3{margin:0;font-size:var(--fs-h3);font-weight:700;color:var(--p);line-height:1.4}
+.tool .tsub{margin:4px 0 16px;font-size:var(--fs-xs);color:var(--mute)}
+.tfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.tfields label{font-size:var(--fs-xs)}
+.tfields input{min-height:44px;padding:8px 12px}
+.tres{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-top:20px;padding:var(--sp-5);background:var(--low);border:1px solid var(--rule);border-radius:var(--r8)}
+.tres .tl{margin:0;font-size:var(--fs-xs);color:var(--mute)}
+.tres .tv{margin:2px 0 0;font-size:var(--fs-num-lg);font-weight:700;color:var(--fg);line-height:1.3}
+.tres .tv.u{color:var(--g-ink)}.tres .tv.d{color:var(--r-ink)}
+.tbtn-go{gap:6px;min-height:44px;padding:8px 18px;font-size:var(--fs-sm);white-space:nowrap}
+.btn-ghost{background:var(--card);color:var(--p);border:1px solid var(--border-strong)}
+.btn-ghost:hover{background:var(--pm);color:var(--p)}
+@media(max-width:600px){.tool{padding:18px}.tfields{gap:12px}.tres{padding:16px}}
+@media(max-width:360px){.tfields{grid-template-columns:minmax(0,1fr)}}
 /* ภาพรวมตามกลุ่มอุตสาหกรรม */
 .sectors{margin-top:4px}
 .secard{display:flex;flex-direction:column}
@@ -663,6 +684,63 @@ document.addEventListener("click",function(e){if(!h.contains(e.target))set(false
 </section>
 
 {{ARTICLES}}
+<!--TOOLS-->
+<section id="tools" aria-labelledby="tools-h" class="tools">
+<div class="toolhead"><h2 id="tools-h">เครื่องมือคำนวณการลงทุน</h2>
+<p class="lede">คำนวณผลตอบแทนสุทธิหลังค่าคอมมิชชัน VAT และวางแผนเงินออมทบต้นรายเดือน</p></div>
+<div class="toolgrid">
+<form class="tool" id="qc" autocomplete="off" aria-labelledby="qc-h">
+<h3 id="qc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h3>
+<p class="tsub">คำนวณกำไรขาดทุนสุทธิหลังค่าคอมมิชชัน 0.15% + VAT 7% และเงินปันผล</p>
+<div class="tfields">
+<div class="fld"><label for="qc-qty">จำนวนหุ้น</label><input id="qc-qty" type="number" inputmode="decimal" min="0" step="any" value="1000"></div>
+<div class="fld"><label for="qc-div">เงินปันผล (บาท/หุ้น)</label><input id="qc-div" type="number" inputmode="decimal" min="0" step="any" value="1.50"></div>
+<div class="fld"><label for="qc-buy">ราคาซื้อ (บาท/หุ้น)</label><input id="qc-buy" type="number" inputmode="decimal" min="0" step="any" value="35.00"></div>
+<div class="fld"><label for="qc-sell">ราคาขาย/ปัจจุบัน (บาท/หุ้น)</label><input id="qc-sell" type="number" inputmode="decimal" min="0" step="any" value="37.50"></div>
+</div>
+<div class="tres"><div aria-live="polite"><p class="tl">กำไร/ขาดทุนสุทธิ</p><p class="tv mono" id="qc-out">–</p></div>
+<a class="btn tbtn-go" href="{{CALC_LINK}}">เปิดเต็มหน้า <span aria-hidden="true">→</span><span class="vh"> เครื่องคิดเลขผลตอบแทนหุ้น</span></a></div>
+</form>
+<form class="tool" id="qs" autocomplete="off" aria-labelledby="qs-h">
+<h3 id="qs-h">เครื่องคิดเลขเงินออมและการลงทุนรายเดือน</h3>
+<p class="tsub">คำนวณการเติบโตของเงินออมเมื่อทบต้นทุกเดือน</p>
+<div class="tfields">
+<div class="fld"><label for="qs-init">เงินต้นเริ่มต้น (บาท)</label><input id="qs-init" type="number" inputmode="decimal" min="0" step="any" value="10000"></div>
+<div class="fld"><label for="qs-month">ออมเพิ่มทุกเดือน (บาท)</label><input id="qs-month" type="number" inputmode="decimal" min="0" step="any" value="3000"></div>
+<div class="fld"><label for="qs-rate">ผลตอบแทนคาดหวัง (% ต่อปี)</label><input id="qs-rate" type="number" inputmode="decimal" step="any" value="6"></div>
+<div class="fld"><label for="qs-years">ระยะเวลา (ปี)</label><input id="qs-years" type="number" inputmode="numeric" min="1" max="60" step="1" value="10"></div>
+</div>
+<div class="tres"><div aria-live="polite"><p class="tl">เงินออมเมื่อครบกำหนด (ทบต้นรายเดือน)</p><p class="tv mono" id="qs-out">–</p></div>
+<a class="btn btn-ghost tbtn-go" href="{{SAV_LINK}}">เปิดเต็มหน้า <span aria-hidden="true">→</span><span class="vh"> เครื่องคิดเลขเงินออม</span></a></div>
+</form>
+</div>
+<p class="note">คำนวณเพื่อการศึกษาเท่านั้น ค่าธรรมเนียม ภาษีเงินปันผล 10% และตัวเลือกเพิ่มเติม (ระยะเวลาถือครอง เงินเฟ้อ ตารางรายปี) ปรับได้ในหน้าเครื่องคิดเลขแบบเต็ม</p>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function n(id){var v=parseFloat($(id).value);return isFinite(v)?v:NaN}
+/* สูตรเดียวกับหน้าเครื่องคิดเลขแบบเต็ม: ค่าคอม 0.15% + VAT 7% ทั้งขาซื้อและขาย, ภาษีเงินปันผล 10% */
+function ret(){var qty=n("qc-qty"),buy=n("qc-buy"),sell=n("qc-sell"),div=n("qc-div"),o=$("qc-out");
+ if(!(qty>0&&buy>0&&sell>0)){o.textContent="–";o.className="tv mono";return}
+ if(!(div>=0))div=0;
+ var rate=0.15/100*(1+7/100),totalCost=buy*qty*(1+rate),net=sell*qty*(1-rate),divNet=div*qty*(1-10/100);
+ var p=net+divNet-totalCost;
+ o.textContent=(p>0?"+":p<0?"−":"")+Math.abs(p).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" บาท";
+ o.className="tv mono"+(p>0?" u":p<0?" d":"")}
+/* ทบต้นรายเดือน ฝากต้นงวด (สูตรเดียวกับหน้าเครื่องคิดเลขเงินออม) */
+function sav(){var init=Math.max(n("qs-init")||0,0),m=Math.max(n("qs-month")||0,0),rate=n("qs-rate")||0,yrs=Math.min(Math.max(Math.round(n("qs-years")||0),0),60),o=$("qs-out");
+ if(!(yrs>0)||!(init>0||m>0)||rate<=-100){o.textContent="–";return}
+ var r=Math.pow(1+rate/100,1/12)-1,bal=init;
+ for(var i=0;i<yrs*12;i++)bal=(bal+m)*(1+r);
+ o.textContent=Math.round(bal).toLocaleString("en-US")+" บาท"}
+var a=$("qc"),b=$("qs");if(!a||!b)return;
+a.addEventListener("input",ret);b.addEventListener("input",sav);
+a.addEventListener("submit",function(e){e.preventDefault()});b.addEventListener("submit",function(e){e.preventDefault()});
+ret();sav();
+})();
+</script>
+</section>
+<!--/TOOLS-->
 <!--CALC-->
 <section id="calculator" aria-labelledby="calc-h">
 <h2 id="calc-h">เครื่องคิดเลขผลตอบแทนหุ้น</h2>
