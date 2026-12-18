@@ -1328,7 +1328,12 @@ def save_snapshot(snap: dict | None, overwrite: bool) -> None:
         except Exception:
             pass
     if f.exists() and not overwrite:
-        return
+        try:  # รอบอัปเดตข่าวไม่เขียนทับ ยกเว้นรอบนี้ได้มูลค่าซื้อขายทางการจาก ตลท. แต่ที่เก็บไว้ยังเป็นค่าประมาณ
+            if not (snap.get("official") and not old.get("official")
+                    and "มูลค่าซื้อขายรวมโดยประมาณ" in (old.get("summary") or "")):
+                return
+        except Exception:
+            return
     if f.exists():  # ไม่เขียนทับสรุปเดิมด้วยรอบที่ได้ข้อมูลหุ้นน้อยกว่ามาก (เช่น รอบที่โหลดรายชื่อทั้งตลาดไม่ได้)
         try:
             old_n, new_n = tracked_count(old), tracked_count(snap)
@@ -1744,6 +1749,10 @@ def market_total(rows: list[dict]) -> tuple[float, float, bool]:
     off = fetch_official_turnover() if rows else {}
     if off and days and off["date"] == max(days):
         return off["value"], off["vol"] or vol, True
+    if days:  # วันนี้ ตลท. แสดงตัวเลขของวันใหม่แล้ว: ใช้ตัวเลขทางการของวันนั้นที่เก็บไว้ใน data/turnover.json
+        saved = (TURNOVER_DATA if TURNOVER_DATA is not None else load_turnover()).get(max(days)) or {}
+        if saved.get("src") == "set" and ok(saved.get("value")):
+            return saved["value"], saved.get("vol") or vol, True
     return est, vol, False
 
 
@@ -2340,8 +2349,9 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
     TURNOVER_DATA = load_turnover()
     if fresh:  # มูลค่าซื้อขายรวมของวันที่ปิดตลาดแล้ว เก็บไว้วาดกราฟย้อนหลัง
         total, vol, off = market_total(fresh)
-        TURNOVER_DATA[data_date.isoformat()] = {"value": round(total, 1), "vol": round(vol, 2),
-                                               **({"src": "set"} if off else {})}
+        if off or TURNOVER_DATA.get(data_date.isoformat(), {}).get("src") != "set":  # ไม่เขียนทับตัวเลขทางการด้วยค่าประมาณ
+            TURNOVER_DATA[data_date.isoformat()] = {"value": round(total, 1), "vol": round(vol, 2),
+                                                   **({"src": "set"} if off else {})}
     sidx = next((i for i in indices if i["label"] == "SET"), None)
     summary_html = render_summary(top, sidx, fresh, data_date)
     lead = re.search(r'<div class="card sumtxt"><p>(.*?)</p>', summary_html)
@@ -2349,7 +2359,8 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
                 "summary": re.sub(r'^<h2 id="summary-h">.*?</h2><p class="lede">.*?</p>', "", summary_html),
                 "lead": lead.group(1) if lead else "", "rows": render_rows(top), "n": len(top),
                 "close": sidx["close"] if sidx else None, "chg": sidx["chg"] if sidx else None,
-                "pct": sidx["pct"] if sidx else None, "tracked": len(fresh)}
+                "pct": sidx["pct"] if sidx else None, "tracked": len(fresh),
+                "official": bool(fresh) and market_total(fresh)[2]}
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
