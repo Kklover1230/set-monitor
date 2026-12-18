@@ -55,7 +55,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 var(--sans);fo
 a{color:inherit}
 img,svg{max-width:100%}
 .skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:var(--p);color:var(--on-p);padding:8px 14px;border-radius:var(--r8);z-index:40}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--sans);font-variant-numeric:tabular-nums}
+.tk{font-family:var(--mono)}
 .wrap{max-width:1280px;margin:0 auto;padding:0 max(24px,env(safe-area-inset-left,0px))}
 :focus-visible{outline:2px solid var(--p);outline-offset:2px}
 
@@ -83,8 +84,8 @@ nav.main a[aria-current]{color:var(--p);background:var(--pm)}
 @media(min-width:960px){.pulse{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0;padding:0}.pulse .pl{padding:var(--sp-6);border-right:1px solid var(--rule)}.pulse .pr{padding:var(--sp-6)}}
 .ptop{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .hero h1{margin:0;font-size:var(--fs-h3);font-weight:700;line-height:1.45;color:var(--p);text-wrap:balance}
-.big{font-size:var(--fs-display);font-weight:600;line-height:1.05;margin:8px 0 12px;color:var(--fg);letter-spacing:-.02em}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;font-size:var(--fs-sm);font-weight:600;border-radius:var(--r4);white-space:nowrap;font-family:var(--mono)}
+.big{font-size:var(--fs-display);font-weight:600;line-height:1.05;margin:10px 0 12px;color:var(--fg);letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;font-size:var(--fs-sm);font-weight:600;border-radius:var(--r4);white-space:nowrap}
 .pill.up{background:var(--gc);color:var(--on-gc)}.pill.down{background:var(--rc);color:var(--on-rc)}
 .pill.up::before{content:"▲";font-size:.75em}.pill.down::before{content:"▼";font-size:.75em}
 .asof{color:var(--mute);font-size:var(--fs-sm);margin:16px 0 0;padding-top:16px;border-top:1px solid var(--rule);max-width:70ch}
@@ -188,7 +189,7 @@ input:focus,select:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px
 .res{margin:0}
 .res div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:var(--fs-sm)}
 .res div:last-child{border-bottom:0}
-.res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;text-align:right;font-family:var(--mono);font-size:var(--fs-sm)}
+.res dt{color:var(--mute)}.res dd{margin:0;font-weight:600;text-align:right;font-size:var(--fs-sm)}
 
 .sbar{margin:16px 0 0}
 .sbar svg{display:block;width:100%;height:160px}
@@ -463,7 +464,7 @@ footer :focus-visible{outline-color:#FFFFFF}
 .heat{position:relative;container-type:inline-size;aspect-ratio:2/1;border-radius:var(--r8);overflow:hidden;background:var(--soft);margin-top:12px}
 .ht{position:absolute;box-sizing:border-box;border:1px solid var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;text-decoration:none;overflow:hidden;line-height:1.15;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.22);transition:filter var(--ease)}
 .ht:hover,.ht:focus-visible{filter:brightness(1.08);z-index:1;outline:2px solid var(--p);outline-offset:-2px}
-.ht b{font-size:13px;font-weight:600;letter-spacing:.01em;font-family:var(--mono)}.ht span{font-size:11px;font-family:var(--mono)}
+.ht b{font-size:13px;font-weight:600;letter-spacing:.01em;font-family:var(--mono)}.ht span{font-size:11px}
 .ht.xl b{font-size:22px}.ht.xl span{font-size:15px}.ht.l b{font-size:16px}.ht.l span{font-size:12px}
 .ht.s b{font-size:min(10px,var(--fit,10px))}.ht.xs{padding:0}.ht.xs b{font-size:clamp(6px,var(--fit,8px),9px);letter-spacing:0}.ht.s,.ht.xs{gap:0}.ht.s span,.ht.xs span{font-size:clamp(5px,var(--fitp,8px),9px);letter-spacing:-.02em;white-space:nowrap}
 .heat.hm{display:none;aspect-ratio:1/1}
@@ -567,7 +568,7 @@ table.top.sortable .val span{min-width:0;display:block}
 .secbar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--outline);opacity:.6}
 .secb{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--mute)}
 .secb.u{background:var(--g)}.secb.d{background:var(--r)}
-.secp{text-align:right;font:600 var(--fs-sm) var(--mono)}
+.secp{text-align:right;font-size:var(--fs-sm);font-weight:600}
 .sectors .note{margin-top:8px;font-size:var(--fs-xs)}
 /* มือถือ: หัวข่าวในรายการใช้ขนาดเนื้อหา (MASTER §7.3) */
 @media(max-width:600px){ol.archive a{font-size:var(--fs-body)}}
