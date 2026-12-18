@@ -2653,7 +2653,7 @@ def main() -> int:
     if (IMAGES_DIR / "icon-192.png").is_file():  # ไอคอนตอนเพิ่มเว็บไปหน้าจอโฮม (Android)
         (out / "manifest.webmanifest").write_text(json.dumps({
             "name": SITE_NAME, "short_name": SITE_NAME, "lang": "th", "start_url": "./", "scope": "./",
-            "display": "standalone", "background_color": "#F7FAF8", "theme_color": "#04141A",
+            "display": "standalone", "background_color": "#F6F8FA", "theme_color": "#172B4D",
             "icons": [{"src": "images/icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "images/icon-512.png", "sizes": "512x512", "type": "image/png"},
                       {"src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],

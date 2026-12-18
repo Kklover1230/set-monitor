@@ -12,12 +12,12 @@ ROOT = Path(__file__).parent
 FONT_DIR = ROOT / "assets" / "fonts"
 W, H = 1200, 630
 WHITE = (255, 255, 255)
-MINT = (167, 243, 208)       # สีโลโก้/ป้าย
-INK = (24, 28, 28)
-MUTE = (90, 100, 98)
-UP, UP_BG = (4, 120, 87), (209, 250, 229)
-DOWN, DOWN_BG = (185, 28, 28), (254, 226, 226)
-FLAT, FLAT_BG = (90, 100, 98), (229, 231, 235)
+MINT = (237, 240, 255)       # สีโลโก้/ป้าย
+INK = (32, 43, 60)
+MUTE = (105, 117, 134)
+UP, UP_BG = (22, 134, 91), (232, 245, 239)
+DOWN, DOWN_BG = (172, 50, 49), (255, 237, 235)
+FLAT, FLAT_BG = (105, 117, 134), (229, 233, 239)
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
@@ -31,8 +31,8 @@ def _raqm() -> bool:
 
 
 def background() -> Image.Image:
-    """พื้นหลังไล่สีเขียวอมฟ้าเข้ม + เส้นตาราง แบบเดียวกับรูปแชร์หน้าแรก"""
-    top, bot = (15, 118, 110), (4, 47, 46)
+    """พื้นหลังกรมท่า (#172B4D) + เส้นตาราง แบบเดียวกับรูปแชร์หน้าแรก"""
+    top, bot = (34, 64, 111), (23, 43, 77)
     v = Image.linear_gradient("L").resize((W, H))
     h = Image.linear_gradient("L").rotate(90).resize((W, H))
     g = Image.blend(v, h, 0.5)  # ไล่สีทแยงจากมุมซ้ายบน (สว่าง) ไปมุมขวาล่าง (เข้ม)
@@ -75,8 +75,8 @@ def make_cover(out: Path, lines: list[str], date_th: str, close: float | None = 
 
     # โลโก้
     d.rounded_rectangle([80, 64, 136, 120], radius=12, fill=MINT)
-    d.line([(95, 104), (106, 90), (114, 97), (124, 82)], fill=(4, 47, 46), width=4, joint="curve")
-    d.line([(94, 110), (126, 110)], fill=(4, 47, 46), width=3)
+    d.line([(95, 104), (106, 90), (114, 97), (124, 82)], fill=(23, 43, 77), width=4, joint="curve")
+    d.line([(94, 110), (126, 110)], fill=(23, 43, 77), width=3)
     d.text((154, 92), "SET MONITOR", font=font("SemiBold", 30), fill=WHITE, anchor="lm")
 
     # ป้ายวันที่

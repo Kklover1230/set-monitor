@@ -6,7 +6,7 @@
 <meta name="description" content="{{DESC}}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="theme-color" content="#04141A">
+<meta name="theme-color" content="#172B4D">
 {{CANONICAL}}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="th_TH">
@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{{TITLE}}">
 <meta name="twitter:description" content="{{DESC}}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23005C55'/%3E%3Cpath d='M7 24h18M8 19l5-6 5 4 7-8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172B4D'/%3E%3Cpath d='M7 24h18M8 19l5-6 5 4 7-8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="{{ROOT}}images/apple-touch-icon.png">
 <link rel="manifest" href="{{ROOT}}manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="SET Monitor">
@@ -141,7 +141,7 @@ if(best)best.setAttribute("aria-current","page");
 </script>
 <script>
 document.getElementById("theme").addEventListener("click",function(){
-var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark"||(!r.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
+var r=document.documentElement,dark=r.getAttribute("data-theme")==="dark";
 var t=dark?"light":"dark";r.setAttribute("data-theme",t);try{localStorage.setItem("theme",t)}catch(e){}});
 </script>
 <button id="totop" type="button" aria-label="กลับขึ้นด้านบน" title="กลับขึ้นด้านบน">
