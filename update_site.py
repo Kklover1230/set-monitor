@@ -329,6 +329,15 @@ def load_symbols() -> list[str]:
         if len(full) >= 300:
             print(f"ใช้รายชื่อหุ้นทั้งตลาด SET และ mai จาก set.or.th {len(full)} ตัว", file=sys.stderr)
             return full
+        # โหลดรายชื่อจาก set.or.th ไม่ได้ (เกิดเป็นครั้งคราว) ใช้รายชื่อทั้งตลาดที่เก็บไว้จากรอบก่อนใน data/names.json
+        try:
+            saved = [k for k in json.loads(NAMES_FILE.read_text(encoding="utf-8")) if SYM_RE.match(k)]
+        except Exception:
+            saved = []
+        if len(saved) >= 300:
+            print(f"รายชื่อจาก SET ได้ {len(full)} ตัว ใช้รายชื่อที่เก็บไว้ใน data/names.json {len(saved)} ตัวแทน",
+                  file=sys.stderr)
+            return saved
         print(f"รายชื่อจาก SET ได้ {len(full)} ตัว (น้อยเกินไป) ใช้ symbols.txt แทน", file=sys.stderr)
     out = []
     for line in (ROOT / "symbols.txt").read_text(encoding="utf-8").splitlines():
@@ -1298,6 +1307,14 @@ def migrate_legacy() -> None:
                 shutil.copy2(f, t)
 
 
+def tracked_count(snap: dict) -> int | None:
+    """จำนวนหุ้นที่ใช้คำนวณสรุปตลาด (ไฟล์เก่าไม่มีช่อง tracked จึงอ่านจากข้อความสรุป)"""
+    if snap.get("tracked"):
+        return int(snap["tracked"])
+    m = re.search(r"หุ้นที่ติดตาม (\d+)", snap.get("summary") or "")
+    return int(m.group(1)) if m else None
+
+
 def save_snapshot(snap: dict | None, overwrite: bool) -> None:
     if not snap:
         return
@@ -1312,6 +1329,15 @@ def save_snapshot(snap: dict | None, overwrite: bool) -> None:
             pass
     if f.exists() and not overwrite:
         return
+    if f.exists():  # ไม่เขียนทับสรุปเดิมด้วยรอบที่ได้ข้อมูลหุ้นน้อยกว่ามาก (เช่น รอบที่โหลดรายชื่อทั้งตลาดไม่ได้)
+        try:
+            old_n, new_n = tracked_count(old), tracked_count(snap)
+            if old_n and new_n and new_n < old_n * 0.8:
+                print(f"คำเตือน: สรุปวันที่ {snap['date']} รอบนี้มีหุ้น {new_n} ตัว น้อยกว่าที่เก็บไว้ ({old_n} ตัว) "
+                      "จึงไม่เขียนทับ", file=sys.stderr)
+                return
+        except Exception:
+            pass
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(snap, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
@@ -2323,7 +2349,7 @@ def render_page(top, indices, data_date, now, fresh, news, base, articles=None, 
                 "summary": re.sub(r'^<h2 id="summary-h">.*?</h2><p class="lede">.*?</p>', "", summary_html),
                 "lead": lead.group(1) if lead else "", "rows": render_rows(top), "n": len(top),
                 "close": sidx["close"] if sidx else None, "chg": sidx["chg"] if sidx else None,
-                "pct": sidx["pct"] if sidx else None}
+                "pct": sidx["pct"] if sidx else None, "tracked": len(fresh)}
     repl = {
         "PRICES_JSON": prices_json,
         "TITLE": esc(title), "DESC": esc(desc), "CANONICAL": canon, "JSONLD": ld_json,
