@@ -1334,6 +1334,15 @@ def save_snapshot(snap: dict | None, overwrite: bool) -> None:
                 return
         except Exception:
             return
+    if f.exists():  # ไม่เขียนทับสรุปที่ใช้มูลค่าซื้อขายทางการ ด้วยสรุปที่ใช้ค่าประมาณ
+        try:
+            if ("มูลค่าซื้อขายรวมทั้งตลาด" in (old.get("summary") or "")
+                    and "มูลค่าซื้อขายรวมโดยประมาณ" in (snap.get("summary") or "")):
+                print(f"คำเตือน: สรุปวันที่ {snap['date']} รอบนี้ใช้มูลค่าซื้อขายโดยประมาณ จึงไม่เขียนทับฉบับทางการ",
+                      file=sys.stderr)
+                return
+        except Exception:
+            pass
     if f.exists():  # ไม่เขียนทับสรุปเดิมด้วยรอบที่ได้ข้อมูลหุ้นน้อยกว่ามาก (เช่น รอบที่โหลดรายชื่อทั้งตลาดไม่ได้)
         try:
             old_n, new_n = tracked_count(old), tracked_count(snap)
@@ -1734,6 +1743,14 @@ def fetch_official_turnover() -> dict:
         val = float(s["value"]) + (float(m["value"]) if m and ok(m.get("value")) else 0)
         vol = float(s.get("volume") or 0) + (float(m.get("volume") or 0) if m else 0)
         _OFFICIAL = {"date": when, "value": val / 1e6, "vol": vol / 1e6}
+        # ราคาปิด/สูง/ต่ำของดัชนี SET ตามที่ ตลท. ประกาศ (Yahoo มักได้ราคาก่อนช่วงจับคู่ปิดตลาด ATC จึงคลาดเคลื่อน)
+        print("ช่องข้อมูล SET จาก set.or.th:", ", ".join(sorted(map(str, s.keys()))), file=sys.stderr)
+        for k_out, keys in (("close", ("last", "close")), ("high", ("high",)), ("low", ("low",)),
+                            ("prior", ("prior", "previousClose"))):
+            v = next((s.get(k) for k in keys if ok(s.get(k)) and float(s.get(k)) > 0), None)
+            if v is not None:
+                _OFFICIAL[k_out] = float(v)
+        _OFFICIAL["status"] = str(s.get("marketStatus") or "")
         print(f"มูลค่าซื้อขายรวมจาก set.or.th วันที่ {when}: {_OFFICIAL['value']:,.0f} ล้านบาท", file=sys.stderr)
     except Exception as e:
         print("คำเตือน: ดึงมูลค่าซื้อขายจาก set.or.th ไม่ได้ ใช้ค่าประมาณจาก Yahoo แทน:", repr(e), file=sys.stderr)
@@ -2559,6 +2576,16 @@ def main() -> int:
         except Exception as e:  # ถ้าดึงราคาล่าสุดไม่ได้ ส่วนหัวจะใช้ราคาปิดแทน
             print("คำเตือน: ดึงราคา SET ล่าสุดไม่ได้:", repr(e), file=sys.stderr)
             live = None
+        try:  # หลังตลาดปิด ใช้ราคาปิดทางการของ ตลท. แทนราคาจาก Yahoo
+            off = fetch_official_turnover()
+            if (live and off.get("close") and off["date"] == live["date"].isoformat()
+                    and (live["date"] < now.date() or now.hour >= CLOSE_HOUR)):
+                print(f"ใช้ราคาปิด SET จาก ตลท. {off['close']:,.2f} แทน Yahoo {live['close']:,.2f}", file=sys.stderr)
+                live.update(close=off["close"], high=off.get("high", live["high"]), low=off.get("low", live["low"]))
+                if live.get("prev"):
+                    live.update(chg=live["close"] - live["prev"], pct=(live["close"] / live["prev"] - 1) * 100)
+        except Exception as e:
+            print("คำเตือน: ใช้ราคาปิดจาก ตลท. ไม่ได้:", repr(e), file=sys.stderr)
         global NAMES
         NAMES = load_names(fetch=not cached)
         hist = load_closes()
