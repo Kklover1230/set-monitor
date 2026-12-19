@@ -449,6 +449,23 @@ footer .footnav a:hover{color:#fff;text-decoration:underline;text-underline-offs
 .fmeta{margin:0;color:#A9B6CB;font-size:var(--fs-xs);line-height:1.7}
 footer .fmeta a,footer a{color:#FFFFFF}
 footer :focus-visible{outline-color:#FFFFFF}
+/* ส่วนหัว: ใช้พื้นกรมท่าเดียวกับส่วนท้าย ตัวอักษรสว่าง */
+header.site{background:#172B4D;color:#FFFFFF;border-top:0;border-bottom:0}
+:root[data-theme="dark"] header.site{background:#0A1220;border-bottom:1px solid var(--rule)}
+header.site .logo{color:#FFFFFF}
+header.site .logo i{background-color:#FFFFFF;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23172B4D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M5 15l4-5 4 3 6-7'/%3E%3C/svg%3E")}
+header.site nav.main a{color:#DDE4EF}
+header.site nav.main a:hover{background:rgba(255,255,255,.1);color:#FFFFFF}
+header.site nav.main a[aria-current]{background:rgba(255,255,255,.16);color:#FFFFFF}
+header.site .tbtn,header.site .menu-btn{background:rgba(255,255,255,.08);color:#FFFFFF;border-color:rgba(255,255,255,.24)}
+header.site .tbtn:hover,header.site .menu-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#FFFFFF}
+header.site :focus-visible{outline-color:#FFFFFF}
+@media(max-width:860px){
+header.site nav.main{background:#172B4D;border-bottom:1px solid rgba(255,255,255,.14);box-shadow:0 12px 24px rgba(10,18,32,.35)}
+:root[data-theme="dark"] header.site nav.main{background:#0A1220;border-bottom-color:var(--rule)}
+header.site nav.main a{border-bottom-color:rgba(255,255,255,.12)}
+header.site nav.main a[aria-current]{background:none;box-shadow:inset 3px 0 0 #FFFFFF}
+}
 /* สถานะตลาด: ป้ายเหลี่ยม ไม่มีแอนิเมชันวนซ้ำ */
 .mstat{display:inline-flex;width:fit-content;align-self:flex-start;justify-self:start;align-items:center;gap:8px;margin:0 0 12px;padding:4px 10px;border-radius:var(--r4);font-size:var(--fs-num-xs);font-weight:600;background:var(--soft);color:var(--mute)}
 .mstat i{width:7px;height:7px;border-radius:50%;background:var(--outline);flex:none}
